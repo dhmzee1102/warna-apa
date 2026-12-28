@@ -57,6 +57,8 @@ export function Viewport({
 
   const [pin, setPin] = useState<PinPoint>({ xRatio: 0.5, yRatio: 0.5 });
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [torchSupported, setTorchSupported] = useState<boolean>(false);
+  const [torchOn, setTorchOn] = useState<boolean>(false);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -66,6 +68,8 @@ export function Viewport({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setTorchSupported(false);
+    setTorchOn(false);
   }, []);
 
   const sampleFromCanvas = useCallback(
@@ -128,6 +132,11 @@ export function Viewport({
       });
 
       streamRef.current = stream;
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+        const caps = videoTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+        setTorchSupported(Boolean(caps.torch));
+      }
       const video = videoRef.current;
       if (video) {
         video.srcObject = stream;
@@ -274,6 +283,20 @@ export function Viewport({
     sampleFromCanvas(canvas, { xRatio, yRatio }, false);
   };
 
+  const toggleTorch = useCallback(async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next } as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+    }
+  }, [torchOn]);
+
   const activePin = mode === 'live' ? { xRatio: 0.5, yRatio: 0.5 } : pin;
   const showReticle = mode === 'live' || mode === 'frozen' || mode === 'photo';
   const t = UI_COPY[lang];
@@ -357,6 +380,21 @@ export function Viewport({
                 : `${t.photoLabel}${uploadedFileName ? `: ${uploadedFileName}` : ''}`}
             </span>
           </span>
+
+          {mode === 'live' && torchSupported && (
+            <button
+              type="button"
+              aria-pressed={torchOn}
+              onClick={toggleTorch}
+              className={`pointer-events-auto min-h-[36px] px-3 py-1 text-xs font-bold border-2 ${
+                torchOn
+                  ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                  : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+              }`}
+            >
+              {torchOn ? t.flashOn : t.flashOff}
+            </button>
+          )}
         </div>
       )}
 
