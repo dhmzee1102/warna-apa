@@ -139,6 +139,8 @@ export const UI_COPY = {
     ],
     gotIt: 'Got it',
     installApp: 'Install App',
+    installHint:
+      'To install: tap Share -> Add to Home Screen (iOS), or click the Install icon in your browser address bar (Chrome/Edge).',
   },
   bm: {
     subtitle: 'Pengenal Warna',
@@ -210,5 +212,7 @@ export const UI_COPY = {
     ],
     gotIt: 'Faham',
     installApp: 'Pasang Aplikasi',
+    installHint:
+      'Untuk pasang: tekan Kongsi -> Tambah ke Skrin Utama (iOS), atau tekan ikon Pasang di bar alamat pelayar (Chrome/Edge).',
   },
 } as const;

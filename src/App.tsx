@@ -191,11 +191,14 @@ export function App() {
   }, []);
 
   const handleInstallApp = useCallback(async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
-  }, [installPrompt]);
+    if (installPrompt) {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+    } else {
+      window.alert(UI_COPY[lang].installHint);
+    }
+  }, [installPrompt, lang]);
 
   const dismissWelcome = useCallback(() => {
     setShowWelcome(false);
@@ -285,18 +288,16 @@ export function App() {
         {/* Compact header menu */}
         {showMenu && (
           <div className="absolute right-4 top-full mt-1 z-40 w-52 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1">
-            {installPrompt && (
-              <button
-                type="button"
-                onClick={() => {
-                  handleInstallApp();
-                  setShowMenu(false);
-                }}
-                className="min-h-[44px] px-3 py-2 text-left text-xs font-bold bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
-              >
-                {t.installApp}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                handleInstallApp();
+                setShowMenu(false);
+              }}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
+            >
+              {t.installApp}
+            </button>
             <button
               type="button"
               onClick={() => {
