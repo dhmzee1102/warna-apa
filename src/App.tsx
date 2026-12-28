@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CompareCard } from './components/CompareCard';
 import { ReadoutCard } from './components/ReadoutCard';
 import { Viewport, type ViewportMode } from './components/Viewport';
 import {
@@ -8,7 +9,7 @@ import {
   SunMoonIcon,
   UploadImageIcon,
 } from './components/Icons';
-import type { ColorReading, SampleGridSize } from './lib/colorEngine';
+import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 
 export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -18,6 +19,13 @@ export function App() {
   const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [whiteBalanceGain, setWhiteBalanceGain] = useState<[number, number, number]>([1, 1, 1]);
+  const [colorA, setColorA] = useState<ColorReading | null>(null);
+  const [colorB, setColorB] = useState<ColorReading | null>(null);
+
+  const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
+  const isCalibrated =
+    whiteBalanceGain[0] !== 1 || whiteBalanceGain[1] !== 1 || whiteBalanceGain[2] !== 1;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastSpokenFamilyRef = useRef<string | null>(null);
@@ -110,6 +118,41 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mode]);
 
+  const handleCalibrateWhite = useCallback(() => {
+    if (!reading) return;
+    const [r, g, b] = reading.rgb;
+    if (r < 20 || g < 20 || b < 20) return;
+    const clampGain = (v: number) => Math.max(0.5, Math.min(2.0, v));
+    setWhiteBalanceGain([
+      clampGain(245 / r),
+      clampGain(245 / g),
+      clampGain(245 / b),
+    ]);
+  }, [reading]);
+
+  const handleResetWhiteBalance = useCallback(() => {
+    setWhiteBalanceGain([1, 1, 1]);
+  }, []);
+
+  const handleEyeDropper = useCallback(async () => {
+    if (!('EyeDropper' in window)) return;
+    try {
+      const EyeDropperCtor = (window as unknown as {
+        EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> };
+      }).EyeDropper;
+      const dropper = new EyeDropperCtor();
+      const result = await dropper.open();
+      const hex = result.sRGBHex.replace('#', '');
+      const num = parseInt(hex, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      setReading(identifyColor(r, g, b, null, false));
+    } catch {
+      // User cancelled EyeDropper
+    }
+  }, []);
+
   const canFreeze = mode === 'live' || mode === 'frozen';
 
   return (
@@ -119,7 +162,7 @@ export function App() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-baseline gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-[var(--ink-primary)]">
-              ChromaLens
+              Warna Apa
             </h1>
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               Color Identifier
@@ -145,6 +188,7 @@ export function App() {
             <Viewport
               mode={mode}
               gridSize={gridSize}
+              whiteBalanceGain={whiteBalanceGain}
               onModeChange={setMode}
               onReading={setReading}
               onRequestUpload={handleRequestUpload}
@@ -209,7 +253,49 @@ export function App() {
                   {autoSpeak ? 'On' : 'Off'}
                 </button>
               </div>
+
+              {/* White Balance Calibration & Desktop EyeDropper */}
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  disabled={!reading}
+                  onClick={handleCalibrateWhite}
+                  className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40"
+                >
+                  Calibrate White
+                </button>
+                {isCalibrated && (
+                  <button
+                    type="button"
+                    onClick={handleResetWhiteBalance}
+                    className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                  >
+                    Reset WB
+                  </button>
+                )}
+                {supportsEyeDropper && (
+                  <button
+                    type="button"
+                    onClick={handleEyeDropper}
+                    className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    Pick Screen
+                  </button>
+                )}
+              </div>
             </section>
+
+            <CompareCard
+              colorA={colorA}
+              colorB={colorB}
+              onPinA={() => reading && setColorA(reading)}
+              onPinB={() => reading && setColorB(reading)}
+              onClear={() => {
+                setColorA(null);
+                setColorB(null);
+              }}
+              canPin={Boolean(reading)}
+            />
 
             {/* Desktop action bar */}
             <div className="hidden lg:grid grid-cols-3 gap-3">

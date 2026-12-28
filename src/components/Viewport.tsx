@@ -23,6 +23,7 @@ interface PinPoint {
 interface ViewportProps {
   mode: ViewportMode;
   gridSize: SampleGridSize;
+  whiteBalanceGain: [number, number, number];
   onModeChange: (mode: ViewportMode) => void;
   onReading: (reading: ColorReading) => void;
   onRequestUpload: () => void;
@@ -33,6 +34,7 @@ interface ViewportProps {
 export function Viewport({
   mode,
   gridSize,
+  whiteBalanceGain,
   onModeChange,
   onReading,
   onRequestUpload,
@@ -70,7 +72,7 @@ export function Viewport({
 
       const x = targetPin.xRatio * canvas.width;
       const y = targetPin.yRatio * canvas.height;
-      const [r, g, b] = sampleCanvasGrid(
+      const [rawR, rawG, rawB] = sampleCanvasGrid(
         ctx,
         x,
         y,
@@ -78,6 +80,9 @@ export function Viewport({
         canvas.height,
         gridSize
       );
+      const r = Math.min(255, Math.round(rawR * whiteBalanceGain[0]));
+      const g = Math.min(255, Math.round(rawG * whiteBalanceGain[1]));
+      const b = Math.min(255, Math.round(rawB * whiteBalanceGain[2]));
       const reading = identifyColor(
         r,
         g,
@@ -88,7 +93,7 @@ export function Viewport({
       lastReadingRef.current = reading;
       onReading(reading);
     },
-    [gridSize, onReading]
+    [gridSize, onReading, whiteBalanceGain]
   );
 
   const startCamera = useCallback(async () => {
