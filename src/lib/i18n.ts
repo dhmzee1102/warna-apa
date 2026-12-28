@@ -142,6 +142,7 @@ export const UI_COPY = {
     ],
     gotIt: 'Got it',
     installApp: 'Install App',
+    desktopWidget: 'Windows Desktop Bar (.zip)',
     installHint:
       'To install: tap Share -> Add to Home Screen (iOS), or click the Install icon in your browser address bar (Chrome/Edge).',
   },
@@ -218,6 +219,7 @@ export const UI_COPY = {
     ],
     gotIt: 'Faham',
     installApp: 'Pasang Aplikasi',
+    desktopWidget: 'Bar Desktop Windows (.zip)',
     installHint:
       'Untuk pasang: tekan Kongsi -> Tambah ke Skrin Utama (iOS), atau tekan ikon Pasang di bar alamat pelayar (Chrome/Edge).',
   },

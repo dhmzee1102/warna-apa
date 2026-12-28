@@ -312,6 +312,15 @@ export function App() {
               <SunMoonIcon className="w-4 h-4" />
               <span>{t.switchTheme}</span>
             </button>
+            <a
+              href="https://github.com/dhmzee1102/warna-apa/releases/download/v1.1.0/warna-apa-desktop-bar-v1.1.0.zip"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setShowMenu(false)}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] inline-flex items-center"
+            >
+              {t.desktopWidget}
+            </a>
             <button
               type="button"
               onClick={() => {
