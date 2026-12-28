@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Warna Apa — Accessible Color Identifier",
+  "name": "Warna Apa: Accessible Color Identifier",
   "version": "1.0.0",
   "description": "Instant, plain-language color identification with CIELAB matching and voice readout for color vision deficiency.",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Warna Apa — Pick Color"
+    "default_title": "Warna Apa: Pick Color"
   }
 }

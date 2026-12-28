@@ -178,7 +178,7 @@ $swatch.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F4F4F5')
 $form.Controls.Add($swatch)
 
 $msgLbl = New-Object System.Windows.Forms.Label
-$msgLbl.Text = "Ctrl+Shift+C or Pick to sample"
+$msgLbl.Text = "Ctrl+Shift+C or Pick"
 $msgLbl.Location = New-Object System.Drawing.Point(42, 12)
 $msgLbl.Size = New-Object System.Drawing.Size(208, 20)
 $msgLbl.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)

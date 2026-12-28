@@ -7,7 +7,6 @@ import {
   PlayIcon,
   SpeakerIcon,
   SunMoonIcon,
-  UploadImageIcon,
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
@@ -16,6 +15,7 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<AppLang>('en');
   const [showAbout, setShowAbout] = useState<boolean>(false);
+  const [showMenu, setShowMenu] = useState<boolean>(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('warna-apa-welcomed');
@@ -31,6 +31,7 @@ export function App() {
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [whiteBalanceGain, setWhiteBalanceGain] = useState<[number, number, number]>([1, 1, 1]);
+  const [wbNotice, setWbNotice] = useState<boolean>(false);
   const [colorA, setColorA] = useState<ColorReading | null>(null);
   const [colorB, setColorB] = useState<ColorReading | null>(null);
   const [history, setHistory] = useState<ColorReading[]>(() => {
@@ -74,24 +75,31 @@ export function App() {
     };
   }, [uploadedImageUrl]);
 
-  const speakText = useCallback((text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang === 'bm' ? 'ms-MY' : 'en-US';
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    window.speechSynthesis.speak(utterance);
-  }, [lang]);
+  const speakText = useCallback(
+    (text: string) => {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang === 'bm' ? 'ms-MY' : 'en-US';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    },
+    [lang]
+  );
+
+  const formatSpoken = useCallback(
+    (r: ColorReading) =>
+      lang === 'bm'
+        ? `${translateFamily(r.baseFamily, 'bm')}, tona ${r.shade}.`
+        : r.spokenSummary,
+    [lang]
+  );
 
   const handleSpeakNow = useCallback(() => {
     if (!reading) return;
-    const text =
-      lang === 'bm'
-        ? `${translateFamily(reading.baseFamily, 'bm')}, tona ${reading.shade}.`
-        : reading.spokenSummary;
-    speakText(text);
-  }, [lang, reading, speakText]);
+    speakText(formatSpoken(reading));
+  }, [formatSpoken, reading, speakText]);
 
   // Auto-speak only when the base color family changes and holds steady for ~600ms
   useEffect(() => {
@@ -103,7 +111,7 @@ export function App() {
     }
 
     const candidateFamily = reading.baseFamily;
-    const candidateSummary = reading.spokenSummary;
+    const candidateSummary = formatSpoken(reading);
 
     stableTimerRef.current = window.setTimeout(() => {
       lastSpokenFamilyRef.current = candidateFamily;
@@ -115,14 +123,11 @@ export function App() {
         window.clearTimeout(stableTimerRef.current);
       }
     };
-  }, [autoSpeak, reading, speakText]);
+  }, [autoSpeak, formatSpoken, reading, speakText]);
 
   const handleToggleFreeze = useCallback(() => {
-    if (mode === 'live') {
-      setMode('frozen');
-    } else if (mode === 'frozen') {
-      setMode('live');
-    }
+    if (mode === 'live') setMode('frozen');
+    else if (mode === 'frozen') setMode('live');
   }, [mode]);
 
   const handleRequestUpload = useCallback(() => {
@@ -143,31 +148,19 @@ export function App() {
     event.target.value = '';
   };
 
-  // Keyboard shortcuts: Space to freeze/resume when not focused on a button, Escape to return to live
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && mode === 'frozen') {
-        setMode('live');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mode]);
-
   const handleCalibrateWhite = useCallback(() => {
     if (!reading) return;
     const [r, g, b] = reading.rgb;
     if (r < 20 || g < 20 || b < 20) return;
     const clampGain = (v: number) => Math.max(0.5, Math.min(2.0, v));
-    setWhiteBalanceGain([
-      clampGain(245 / r),
-      clampGain(245 / g),
-      clampGain(245 / b),
-    ]);
+    setWhiteBalanceGain([clampGain(245 / r), clampGain(245 / g), clampGain(245 / b)]);
+    setWbNotice(true);
+    window.setTimeout(() => setWbNotice(false), 2500);
   }, [reading]);
 
   const handleResetWhiteBalance = useCallback(() => {
     setWhiteBalanceGain([1, 1, 1]);
+    setWbNotice(false);
   }, []);
 
   const handleEyeDropper = useCallback(async () => {
@@ -200,24 +193,37 @@ export function App() {
     }
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (showWelcome) dismissWelcome();
+        else if (showAbout) setShowAbout(false);
+        else if (showMenu) setShowMenu(false);
+        else if (mode === 'frozen') setMode('live');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dismissWelcome, mode, showAbout, showMenu, showWelcome]);
+
   const canFreeze = mode === 'live' || mode === 'frozen';
   const t = UI_COPY[lang];
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
       {/* Top instrument bar */}
-      <header className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <header className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] relative">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-[var(--ink-primary)] truncate">
               Warna Apa
             </h1>
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+            <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               {t.subtitle}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {supportsEyeDropper && (
               <button
                 type="button"
@@ -237,34 +243,51 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => setShowAbout(true)}
-              className="min-h-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold hover:bg-[var(--bg-subtle)]"
+              aria-expanded={showMenu}
+              aria-label={t.menu}
+              onClick={() => setShowMenu((prev) => !prev)}
+              className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-sm font-bold hover:bg-[var(--bg-subtle)]"
             >
-              {t.about}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-              className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-subtle)]"
-            >
-              <SunMoonIcon className="w-4 h-4" />
-              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+              ☰
             </button>
           </div>
         </div>
+
+        {/* Compact header menu */}
+        {showMenu && (
+          <div className="absolute right-4 top-full mt-1 z-40 w-48 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+                setShowMenu(false);
+              }}
+              aria-label={t.switchTheme}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] inline-flex items-center gap-2"
+            >
+              <SunMoonIcon className="w-4 h-4" />
+              <span>{t.switchTheme}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAbout(true);
+                setShowMenu(false);
+              }}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              {t.about}
+            </button>
+          </div>
+        )}
       </header>
 
-      {/* Main bench: single column on phone, 2-column optical bench on desktop */}
+      {/* Main bench */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 flex flex-col gap-3">
             {/* Easy mode switcher: Camera vs Upload Photo */}
-            <div
-              role="tablist"
-              aria-label="Input source"
-              className="grid grid-cols-2 gap-2"
-            >
+            <div role="tablist" aria-label="Input source" className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 role="tab"
@@ -295,6 +318,7 @@ export function App() {
 
             <Viewport
               mode={mode}
+              lang={lang}
               gridSize={gridSize}
               whiteBalanceGain={whiteBalanceGain}
               cameraTrigger={cameraTrigger}
@@ -309,92 +333,65 @@ export function App() {
           <div className="lg:col-span-5 flex flex-col gap-4">
             <ReadoutCard reading={reading} lang={lang} />
 
-            {/* Sampling & Speech settings */}
-            <section
-              aria-label="Sampling and speech settings"
-              className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4 flex flex-col gap-4"
-            >
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
-                  Sampling Grid
-                </p>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Sampling grid size">
-                  {([1, 5, 10] as SampleGridSize[]).map((size) => {
-                    const active = gridSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setGridSize(size)}
-                        className={`min-h-[44px] px-3 py-2 text-sm font-bold border-2 ${
-                          active
-                            ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
-                            : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
-                        }`}
-                      >
-                        {size}x{size} px
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-                <label
-                  htmlFor="auto-speak-toggle"
-                  className="text-sm font-bold text-[var(--ink-primary)]"
-                >
-                  Auto-Speak on Change
-                </label>
-                <button
-                  id="auto-speak-toggle"
-                  type="button"
-                  role="switch"
-                  aria-checked={autoSpeak}
-                  onClick={() => setAutoSpeak((prev) => !prev)}
-                  className={`min-h-[44px] px-4 py-2 text-xs font-bold uppercase tracking-wider border-2 ${
-                    autoSpeak
-                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
-                      : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  {autoSpeak ? 'On' : 'Off'}
-                </button>
-              </div>
-
-              {/* White Balance Calibration & Desktop EyeDropper */}
-              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
+            {/* Desktop primary actions */}
+            <div className={`hidden lg:grid gap-3 ${canFreeze ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {canFreeze && (
                 <button
                   type="button"
-                  disabled={!reading}
-                  onClick={handleCalibrateWhite}
-                  className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40"
+                  onClick={handleToggleFreeze}
+                  className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)]"
                 >
-                  Calibrate White
+                  {mode === 'frozen' ? (
+                    <>
+                      <PlayIcon className="w-4 h-4" />
+                      {t.resume}
+                    </>
+                  ) : (
+                    <>
+                      <PauseIcon className="w-4 h-4" />
+                      {t.freeze}
+                    </>
+                  )}
                 </button>
-                {isCalibrated && (
-                  <button
-                    type="button"
-                    onClick={handleResetWhiteBalance}
-                    className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--ink-primary)] text-[var(--bg-surface)]"
-                  >
-                    Reset WB
-                  </button>
-                )}
-                {supportsEyeDropper && (
-                  <button
-                    type="button"
-                    onClick={handleEyeDropper}
-                    className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-                  >
-                    Pick Screen
-                  </button>
-                )}
-              </div>
-            </section>
+              )}
+
+              <button
+                type="button"
+                disabled={!reading}
+                onClick={handleSpeakNow}
+                className="min-h-[48px] px-4 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-40"
+              >
+                <SpeakerIcon className="w-4 h-4" />
+                {t.speak}
+              </button>
+            </div>
+
+            {/* Auto-Speak toggle */}
+            <div className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] px-4 py-3 flex items-center justify-between gap-3">
+              <label
+                htmlFor="auto-speak-toggle"
+                className="text-sm font-bold text-[var(--ink-primary)]"
+              >
+                {t.autoSpeak}
+              </label>
+              <button
+                id="auto-speak-toggle"
+                type="button"
+                role="switch"
+                aria-checked={autoSpeak}
+                onClick={() => setAutoSpeak((prev) => !prev)}
+                className={`min-h-[44px] px-4 py-2 text-xs font-bold uppercase tracking-wider border-2 ${
+                  autoSpeak
+                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                {autoSpeak ? t.on : t.off}
+              </button>
+            </div>
 
             <CompareCard
+              lang={lang}
               colorA={colorA}
               colorB={colorB}
               onPinA={() => reading && setColorA(reading)}
@@ -406,14 +403,15 @@ export function App() {
               canPin={Boolean(reading)}
             />
 
+            {/* Labeled Recent Colors */}
             {history.length > 0 && (
               <section
-                aria-label="Recent color history"
+                aria-label={t.recentColors}
                 className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4"
               >
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    Recent Colors
+                    {t.recentColors}
                   </p>
                   <button
                     type="button"
@@ -421,9 +419,9 @@ export function App() {
                       setHistory([]);
                       localStorage.removeItem('warna-apa-history');
                     }}
-                    className="text-xs font-bold underline text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                    className="min-h-[44px] px-3 text-xs font-bold underline text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   >
-                    Clear
+                    {t.clear}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -431,59 +429,108 @@ export function App() {
                     <button
                       key={item.hex}
                       type="button"
-                      onClick={() => {
-                        setReading(item);
-                      }}
-                      title={`${item.baseFamily} (${item.shade}) ${item.hex}`}
-                      aria-label={`Select ${item.baseFamily} ${item.shade} ${item.hex}`}
-                      style={{ backgroundColor: item.hex }}
-                      className="w-9 h-9 border-2 border-[var(--ink-primary)] hover:scale-105"
-                    />
+                      onClick={() => setReading(item)}
+                      className="min-h-[44px] px-2.5 py-1.5 border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-page)]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: item.hex }}
+                        className="w-4 h-4 shrink-0 border border-[var(--ink-primary)]"
+                      />
+                      <span>{translateFamily(item.baseFamily, lang)}</span>
+                    </button>
                   ))}
                 </div>
               </section>
             )}
 
-            {/* Desktop action bar */}
-            <div className="hidden lg:grid grid-cols-3 gap-3">
-              <button
-                type="button"
-                disabled={!canFreeze}
-                onClick={handleToggleFreeze}
-                className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)] disabled:opacity-40"
-              >
-                {mode === 'frozen' ? (
-                  <>
-                    <PlayIcon className="w-4 h-4" />
-                    Resume
-                  </>
-                ) : (
-                  <>
-                    <PauseIcon className="w-4 h-4" />
-                    Freeze
-                  </>
+            {/* Collapsible Advanced settings & technical codes */}
+            <details className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4">
+              <summary className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] select-none">
+                {t.advanced}
+              </summary>
+
+              <div className="mt-4 flex flex-col gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
+                    {t.samplingGrid}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2" role="group" aria-label={t.samplingGrid}>
+                    {([1, 5, 10] as SampleGridSize[]).map((size) => {
+                      const active = gridSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setGridSize(size)}
+                          className={`min-h-[44px] px-3 py-2 text-sm font-bold border-2 ${
+                            active
+                              ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                              : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                          }`}
+                        >
+                          {size}x{size} px
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {canFreeze && (
+                  <div className="pt-3 border-t border-[var(--border-subtle)]">
+                    <p className="text-xs text-[var(--ink-secondary)] mb-2">{t.calibrateHint}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!reading}
+                        onClick={handleCalibrateWhite}
+                        className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40"
+                      >
+                        {t.calibrateWhite}
+                      </button>
+                      {isCalibrated && (
+                        <button
+                          type="button"
+                          onClick={handleResetWhiteBalance}
+                          className="min-h-[44px] px-3 py-2 text-xs font-bold border-2 border-[var(--border-control)] bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                        >
+                          {t.resetWb}
+                        </button>
+                      )}
+                      {wbNotice && (
+                        <span className="text-xs font-bold text-[var(--ink-primary)]">
+                          {t.calibratedDone}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 )}
-              </button>
 
-              <button
-                type="button"
-                disabled={!reading}
-                onClick={handleSpeakNow}
-                className="min-h-[48px] px-4 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-40"
-              >
-                <SpeakerIcon className="w-4 h-4" />
-                Speak
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRequestUpload}
-                className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)]"
-              >
-                <UploadImageIcon className="w-4 h-4" />
-                Upload
-              </button>
-            </div>
+                {reading && (
+                  <dl className="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-subtle)] text-xs">
+                    <div className="bg-[var(--bg-subtle)] p-2.5">
+                      <dt className="text-[var(--ink-secondary)] font-bold uppercase mb-0.5">RGB</dt>
+                      <dd className="tabular-mono font-semibold text-[var(--ink-primary)]">
+                        {reading.rgb[0]}, {reading.rgb[1]}, {reading.rgb[2]}
+                      </dd>
+                    </div>
+                    <div className="bg-[var(--bg-subtle)] p-2.5">
+                      <dt className="text-[var(--ink-secondary)] font-bold uppercase mb-0.5">HSL</dt>
+                      <dd className="tabular-mono font-semibold text-[var(--ink-primary)]">
+                        {reading.hsl.h}°, {reading.hsl.s}%, {reading.hsl.l}%
+                      </dd>
+                    </div>
+                    <div className="bg-[var(--bg-subtle)] p-2.5">
+                      <dt className="text-[var(--ink-secondary)] font-bold uppercase mb-0.5">CIELAB</dt>
+                      <dd className="tabular-mono font-semibold text-[var(--ink-primary)]">
+                        {reading.lab.l}, {reading.lab.a}, {reading.lab.b}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+              </div>
+            </details>
           </div>
         </div>
       </main>
@@ -493,25 +540,26 @@ export function App() {
         aria-label="Primary color actions"
         className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
       >
-        <div className="max-w-lg mx-auto grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            disabled={!canFreeze}
-            onClick={handleToggleFreeze}
-            className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
-          >
-            {mode === 'frozen' ? (
-              <>
-                <PlayIcon className="w-4 h-4" />
-                Resume
-              </>
-            ) : (
-              <>
-                <PauseIcon className="w-4 h-4" />
-                Freeze
-              </>
-            )}
-          </button>
+        <div className={`max-w-lg mx-auto grid gap-2 ${canFreeze ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {canFreeze && (
+            <button
+              type="button"
+              onClick={handleToggleFreeze}
+              className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
+            >
+              {mode === 'frozen' ? (
+                <>
+                  <PlayIcon className="w-4 h-4" />
+                  {t.resume}
+                </>
+              ) : (
+                <>
+                  <PauseIcon className="w-4 h-4" />
+                  {t.freeze}
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -520,16 +568,7 @@ export function App() {
             className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
           >
             <SpeakerIcon className="w-4 h-4" />
-            Speak
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRequestUpload}
-            className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
-          >
-            <UploadImageIcon className="w-4 h-4" />
-            Upload
+            {t.speak}
           </button>
         </div>
       </nav>
@@ -551,9 +590,35 @@ export function App() {
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
           <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] max-w-md w-full p-6 flex flex-col gap-4">
-            <h2 id="welcome-dialog-title" className="text-xl font-bold text-[var(--ink-primary)]">
-              {t.welcomeTitle}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="welcome-dialog-title" className="text-xl font-bold text-[var(--ink-primary)]">
+                {t.welcomeTitle}
+              </h2>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`min-h-[36px] px-2.5 text-xs font-bold border ${
+                    lang === 'en'
+                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('bm')}
+                  className={`min-h-[36px] px-2.5 text-xs font-bold border ${
+                    lang === 'bm'
+                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+                  }`}
+                >
+                  BM
+                </button>
+              </div>
+            </div>
             <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
               {t.welcomeBody}
             </p>

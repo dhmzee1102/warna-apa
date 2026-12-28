@@ -1,6 +1,8 @@
 import { deltaE2000, type ColorReading } from '../lib/colorEngine';
+import { translateFamily, UI_COPY, type AppLang } from '../lib/i18n';
 
 interface CompareCardProps {
+  lang: AppLang;
   colorA: ColorReading | null;
   colorB: ColorReading | null;
   onPinA: () => void;
@@ -9,21 +11,30 @@ interface CompareCardProps {
   canPin: boolean;
 }
 
-function describeComparison(a: ColorReading, b: ColorReading): string {
+function describeComparison(a: ColorReading, b: ColorReading, lang: AppLang): string {
   const delta = deltaE2000(a.lab, b.lab);
-  if (delta < 5) {
-    return `Very close match: both are ${a.baseFamily}.`;
+  const famA = translateFamily(a.baseFamily, lang);
+  const famB = translateFamily(b.baseFamily, lang);
+
+  if (lang === 'bm') {
+    if (delta < 5) return `Padanan sangat dekat: kedua-duanya ${famA}.`;
+    if (a.baseFamily === b.baseFamily) {
+      return `Keluarga sama (${famA}), tona berbeza: ${a.shade} vs ${b.shade}.`;
+    }
+    if (delta < 18) return `Tona hampir sama: ${famA} vs ${famB}.`;
+    return `Warna berbeza: ${famA} vs ${famB}.`;
   }
+
+  if (delta < 5) return `Very close match: both are ${famA}.`;
   if (a.baseFamily === b.baseFamily) {
-    return `Same family (${a.baseFamily}), different shades: ${a.shade} vs ${b.shade}.`;
+    return `Same family (${famA}), different shades: ${a.shade} vs ${b.shade}.`;
   }
-  if (delta < 18) {
-    return `Similar tone: ${a.baseFamily} vs ${b.baseFamily}.`;
-  }
-  return `Distinct colors: ${a.baseFamily} vs ${b.baseFamily}.`;
+  if (delta < 18) return `Similar tone: ${famA} vs ${famB}.`;
+  return `Distinct colors: ${famA} vs ${famB}.`;
 }
 
 export function CompareCard({
+  lang,
   colorA,
   colorB,
   onPinA,
@@ -31,22 +42,23 @@ export function CompareCard({
   onClear,
   canPin,
 }: CompareCardProps) {
+  const t = UI_COPY[lang];
   return (
     <section
-      aria-label="Compare two colors"
+      aria-label={t.compareTitle}
       className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4 flex flex-col gap-3"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-          Compare Two Colors
+          {t.compareTitle}
         </p>
         {(colorA || colorB) && (
           <button
             type="button"
             onClick={onClear}
-            className="text-xs font-bold underline text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="min-h-[44px] px-3 text-xs font-bold underline text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
-            Clear
+            {t.clear}
           </button>
         )}
       </div>
@@ -55,15 +67,15 @@ export function CompareCard({
         <div className="border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-[var(--ink-secondary)]">
-              Color A
+              {t.colorA}
             </span>
             <button
               type="button"
               disabled={!canPin}
               onClick={onPinA}
-              className="min-h-[36px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-page)] disabled:opacity-40"
+              className="min-h-[44px] px-3 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-page)] disabled:opacity-40"
             >
-              Pin A
+              {t.pinA}
             </button>
           </div>
           {colorA ? (
@@ -75,7 +87,7 @@ export function CompareCard({
               />
               <div className="min-w-0">
                 <p className="text-sm font-bold text-[var(--ink-primary)] truncate">
-                  {colorA.baseFamily}
+                  {translateFamily(colorA.baseFamily, lang)}
                 </p>
                 <p className="text-xs text-[var(--ink-secondary)] truncate">
                   {colorA.shade}
@@ -83,22 +95,22 @@ export function CompareCard({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[var(--ink-secondary)]">Not pinned</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.notPinned}</p>
           )}
         </div>
 
         <div className="border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-[var(--ink-secondary)]">
-              Color B
+              {t.colorB}
             </span>
             <button
               type="button"
               disabled={!canPin}
               onClick={onPinB}
-              className="min-h-[36px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-page)] disabled:opacity-40"
+              className="min-h-[44px] px-3 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-page)] disabled:opacity-40"
             >
-              Pin B
+              {t.pinB}
             </button>
           </div>
           {colorB ? (
@@ -110,7 +122,7 @@ export function CompareCard({
               />
               <div className="min-w-0">
                 <p className="text-sm font-bold text-[var(--ink-primary)] truncate">
-                  {colorB.baseFamily}
+                  {translateFamily(colorB.baseFamily, lang)}
                 </p>
                 <p className="text-xs text-[var(--ink-secondary)] truncate">
                   {colorB.shade}
@@ -118,14 +130,14 @@ export function CompareCard({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[var(--ink-secondary)]">Not pinned</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.notPinned}</p>
           )}
         </div>
       </div>
 
       {colorA && colorB && (
         <p className="text-sm font-bold text-[var(--ink-primary)] pt-2 border-t border-[var(--border-subtle)]">
-          {describeComparison(colorA, colorB)}
+          {describeComparison(colorA, colorB, lang)}
         </p>
       )}
     </section>

@@ -42,9 +42,30 @@ const FAMILY_BM: Record<string, string> = {
   'Dark Purple': 'Ungu Gelap',
 };
 
+const DESCRIPTOR_BM: Record<string, string> = {
+  'very dark': 'sangat gelap',
+  dark: 'gelap',
+  medium: 'sederhana',
+  'medium lightness': 'kecerahan sederhana',
+  light: 'cerah',
+  'very light': 'sangat cerah',
+  Neutral: 'Neutral',
+  Muted: 'Lembut',
+  Soft: 'Sederhana lembut',
+  Rich: 'Pekat',
+  Vivid: 'Terang',
+  Moderate: 'Sederhana',
+};
+
 export function translateFamily(family: string, lang: AppLang): string {
   if (lang === 'en') return family;
   return FAMILY_BM[family] ?? family;
+}
+
+export function translateDescriptor(descriptor: string, lang: AppLang): string {
+  if (lang === 'en') return descriptor;
+  const parts = descriptor.split(',').map((s) => s.trim());
+  return parts.map((p) => DESCRIPTOR_BM[p] ?? p).join(', ');
 }
 
 export const UI_COPY = {
@@ -52,22 +73,32 @@ export const UI_COPY = {
     subtitle: 'Color Identifier',
     pickColor: 'Pick Color',
     about: 'About',
+    menu: 'Menu',
+    switchTheme: 'Switch theme',
     baseFamily: 'Base Color Family',
     shadeLabel: 'Shade',
     waitingTitle: 'Waiting for sample',
-    waitingBody: 'Start the camera or upload a photo to identify a color.',
+    waitingBody: 'Choose Camera or Upload Photo above to identify a color.',
     samplingGrid: 'Sampling Grid',
     autoSpeak: 'Auto-Speak on Change',
     on: 'On',
     off: 'Off',
+    advanced: 'Advanced (grid, calibrate, codes)',
     calibrateWhite: 'Calibrate White',
+    calibrateHint: 'Point camera at white paper, then tap.',
+    calibratedDone: 'White balance calibrated',
     resetWb: 'Reset WB',
     freeze: 'Freeze',
     resume: 'Resume',
     speak: 'Speak',
-    upload: 'Upload',
     recentColors: 'Recent Colors',
     clear: 'Clear',
+    compareTitle: 'Compare Two Colors',
+    colorA: 'Color A',
+    colorB: 'Color B',
+    pinA: 'Pin A',
+    pinB: 'Pin B',
+    notPinned: 'Not pinned',
     aboutTitle: 'About Warna Apa',
     developerLabel: 'Developer',
     developerValue: 'Nik Hamzee (dhmzee1102)',
@@ -81,27 +112,48 @@ export const UI_COPY = {
     welcomeBody:
       'Identify everyday colors in plain language with zero guesswork. Point your camera, upload a photo, or pick any color on screen and hear it spoken aloud.',
     welcomeCta: 'Start Using Warna Apa',
+    viewportInitialTitle: 'Choose Camera or Upload Photo above',
+    viewportInitialBody:
+      'All video frames and photos stay on your device. Nothing is uploaded to a server.',
+    viewportLoadingTitle: 'Starting rear camera...',
+    viewportLoadingBody: 'Approve camera access in your browser prompt if asked.',
+    viewportErrorTitle: 'Camera unavailable',
+    retryCamera: 'Retry Camera',
+    uploadInstead: 'Upload Photo Instead',
+    liveLabel: 'Live',
+    frozenLabel: 'Frozen: Tap to sample',
+    photoLabel: 'Photo',
   },
   bm: {
     subtitle: 'Pengenal Warna',
     pickColor: 'Pilih Warna',
     about: 'Tentang',
+    menu: 'Menu',
+    switchTheme: 'Tukar tema',
     baseFamily: 'Keluarga Warna Asas',
     shadeLabel: 'Tona',
     waitingTitle: 'Menunggu sampel',
-    waitingBody: 'Mulakan kamera atau muat naik foto untuk mengenal pasti warna.',
+    waitingBody: 'Pilih Kamera atau Muat Naik Foto di atas untuk mengenal pasti warna.',
     samplingGrid: 'Grid Pensampelan',
     autoSpeak: 'Sebut Automatik Bila Berubah',
     on: 'Hidup',
     off: 'Mati',
+    advanced: 'Lanjutan (grid, kalibrasi, kod)',
     calibrateWhite: 'Kalibrasi Putih',
+    calibrateHint: 'Halakan kamera ke kertas putih, kemudian tekan.',
+    calibratedDone: 'Imbangan putih dikalibrasi',
     resetWb: 'Set Semula WB',
     freeze: 'Bekukan',
     resume: 'Sambung',
     speak: 'Sebut',
-    upload: 'Muat Naik',
     recentColors: 'Warna Terkini',
     clear: 'Padam',
+    compareTitle: 'Banding Dua Warna',
+    colorA: 'Warna A',
+    colorB: 'Warna B',
+    pinA: 'Pin A',
+    pinB: 'Pin B',
+    notPinned: 'Belum dipin',
     aboutTitle: 'Tentang Warna Apa',
     developerLabel: 'Pembangun',
     developerValue: 'Nik Hamzee (dhmzee1102)',
@@ -115,5 +167,16 @@ export const UI_COPY = {
     welcomeBody:
       'Kenal pasti warna harian dengan bahasa yang mudah dan jelas. Halakan kamera anda, muat naik foto, atau pilih mana-mana warna di skrin untuk mendengarnya disebut.',
     welcomeCta: 'Mula Gunakan Warna Apa',
+    viewportInitialTitle: 'Pilih Kamera atau Muat Naik Foto di atas',
+    viewportInitialBody:
+      'Semua bingkai video dan foto kekal di peranti anda. Tiada apa yang dimuat naik ke pelayan.',
+    viewportLoadingTitle: 'Memulakan kamera belakang...',
+    viewportLoadingBody: 'Benarkan akses kamera pada pelayar anda jika diminta.',
+    viewportErrorTitle: 'Kamera tidak tersedia',
+    retryCamera: 'Cuba Semula Kamera',
+    uploadInstead: 'Muat Naik Foto',
+    liveLabel: 'Langsung',
+    frozenLabel: 'Beku: Tekan untuk sampel',
+    photoLabel: 'Foto',
   },
 } as const;

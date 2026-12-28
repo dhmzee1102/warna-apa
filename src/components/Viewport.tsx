@@ -6,6 +6,7 @@ import {
   type SampleGridSize,
 } from '../lib/colorEngine';
 import { CameraIcon, CrosshairIcon, UploadImageIcon } from './Icons';
+import { UI_COPY, type AppLang } from '../lib/i18n';
 
 export type ViewportMode =
   | 'initial'
@@ -22,6 +23,7 @@ interface PinPoint {
 
 interface ViewportProps {
   mode: ViewportMode;
+  lang: AppLang;
   gridSize: SampleGridSize;
   whiteBalanceGain: [number, number, number];
   cameraTrigger: number;
@@ -34,6 +36,7 @@ interface ViewportProps {
 
 export function Viewport({
   mode,
+  lang,
   gridSize,
   whiteBalanceGain,
   cameraTrigger,
@@ -247,6 +250,7 @@ export function Viewport({
 
   const activePin = mode === 'live' ? { xRatio: 0.5, yRatio: 0.5 } : pin;
   const showReticle = mode === 'live' || mode === 'frozen' || mode === 'photo';
+  const t = UI_COPY[lang];
 
   return (
     <section
@@ -317,13 +321,15 @@ export function Viewport({
       {/* Status bar inside viewport */}
       {showReticle && (
         <div className="absolute top-3 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none z-20">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold tracking-wide uppercase bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-control)]">
-            <CrosshairIcon className="w-3.5 h-3.5" />
-            {mode === 'live'
-              ? `Live (${gridSize}x${gridSize})`
-              : mode === 'frozen'
-              ? `Frozen: Tap to sample (${gridSize}x${gridSize})`
-              : `Photo${uploadedFileName ? `: ${uploadedFileName}` : ''}`}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold tracking-wide uppercase bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-control)] max-w-[240px]">
+            <CrosshairIcon className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {mode === 'live'
+                ? t.liveLabel
+                : mode === 'frozen'
+                ? t.frozenLabel
+                : `${t.photoLabel}${uploadedFileName ? `: ${uploadedFileName}` : ''}`}
+            </span>
           </span>
         </div>
       )}
@@ -333,29 +339,11 @@ export function Viewport({
         <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] z-10">
           <CameraIcon className="w-10 h-10 mb-3 text-[var(--ink-primary)]" />
           <h2 className="text-xl font-bold text-[var(--ink-primary)] mb-2">
-            Point camera or upload a photo
+            {t.viewportInitialTitle}
           </h2>
-          <p className="text-sm text-[var(--ink-secondary)] max-w-sm mb-5">
-            All video frames and photos stay on your device. Nothing is uploaded to a server.
+          <p className="text-sm text-[var(--ink-secondary)] max-w-sm">
+            {t.viewportInitialBody}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={startCamera}
-              className="min-h-[44px] px-5 py-2.5 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center gap-2 hover:opacity-90 active:opacity-80"
-            >
-              <CameraIcon className="w-4 h-4" />
-              Start Camera
-            </button>
-            <button
-              type="button"
-              onClick={onRequestUpload}
-              className="min-h-[44px] px-5 py-2.5 bg-[var(--bg-surface)] text-[var(--ink-primary)] border-2 border-[var(--border-control)] font-bold text-sm inline-flex items-center gap-2 hover:bg-[var(--bg-subtle)]"
-            >
-              <UploadImageIcon className="w-4 h-4" />
-              Upload Photo
-            </button>
-          </div>
         </div>
       )}
 
@@ -367,10 +355,10 @@ export function Viewport({
           className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] z-10"
         >
           <p className="text-base font-bold text-[var(--ink-primary)] mb-1">
-            Starting rear camera...
+            {t.viewportLoadingTitle}
           </p>
           <p className="text-sm text-[var(--ink-secondary)]">
-            Approve camera access in your browser prompt if asked.
+            {t.viewportLoadingBody}
           </p>
         </div>
       )}
@@ -382,7 +370,7 @@ export function Viewport({
           className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-surface)] z-10"
         >
           <h2 className="text-lg font-bold text-[var(--ink-primary)] mb-2">
-            Camera unavailable
+            {t.viewportErrorTitle}
           </h2>
           <p className="text-sm text-[var(--ink-secondary)] max-w-sm mb-5">
             {errorMessage}
@@ -393,7 +381,7 @@ export function Viewport({
               onClick={startCamera}
               className="min-h-[44px] px-4 py-2.5 bg-[var(--bg-surface)] text-[var(--ink-primary)] border-2 border-[var(--border-control)] font-bold text-sm hover:bg-[var(--bg-subtle)]"
             >
-              Retry Camera
+              {t.retryCamera}
             </button>
             <button
               type="button"
@@ -401,7 +389,7 @@ export function Viewport({
               className="min-h-[44px] px-5 py-2.5 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center gap-2 hover:opacity-90"
             >
               <UploadImageIcon className="w-4 h-4" />
-              Upload Photo Instead
+              {t.uploadInstead}
             </button>
           </div>
         </div>
