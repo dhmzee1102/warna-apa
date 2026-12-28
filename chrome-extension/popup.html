@@ -11,48 +11,87 @@
         --subtle: #f4f4f5;
         --ink: #111113;
         --ink-2: #4a4a52;
+        --border-subtle: #d4d4d8;
         --border: #71717a;
+        --focus: #92400e;
+      }
+      [data-theme="dark"] {
+        --bg: #0e0e11;
+        --surface: #18181c;
+        --subtle: #222228;
+        --ink: #f4f4f5;
+        --ink-2: #a1a1aa;
+        --border-subtle: #2e2e36;
+        --border: #71717a;
+        --focus: #f59e0b;
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        width: 320px;
+        width: 340px;
         background: var(--bg);
         color: var(--ink);
         font-family: system-ui, -apple-system, sans-serif;
         padding: 12px;
       }
+      button {
+        cursor: pointer;
+        font-family: inherit;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
       header {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
         margin-bottom: 10px;
       }
-      h1 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
+      .logo {
+        height: 28px;
+        width: auto;
+        background: #ffffff;
+        padding: 2px 4px;
+        display: block;
+      }
+      .header-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
       .btn {
-        min-height: 40px;
-        padding: 8px 12px;
-        font-size: 13px;
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 12px;
         font-weight: 700;
         border: 2px solid var(--border);
         background: var(--surface);
         color: var(--ink);
-        cursor: pointer;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--subtle);
       }
       .btn-primary {
         background: var(--ink);
         color: var(--surface);
         border-color: var(--ink);
       }
-      .btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
+      .btn-primary:hover:not(:disabled) {
+        opacity: 0.9;
+        background: var(--ink);
+      }
+      .btn-pick {
+        width: 100%;
+        min-height: 44px;
+        font-size: 13px;
       }
       .card {
         background: var(--surface);
@@ -62,31 +101,44 @@
       }
       .row {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 10px;
       }
-      .swatch {
-        width: 48px;
-        height: 48px;
-        border: 2px solid var(--ink);
+      .swatch-col {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
         flex-shrink: 0;
+      }
+      .swatch {
+        width: 52px;
+        height: 52px;
+        border: 2px solid var(--ink);
       }
       .family {
         font-size: 20px;
         font-weight: 700;
         margin: 0;
+        line-height: 1.2;
       }
       .shade {
         font-size: 13px;
         color: var(--ink-2);
-        margin: 2px 0 0;
+        margin: 4px 0 0;
       }
-      .hex {
-        font-family: ui-monospace, monospace;
+      .desc {
         font-size: 12px;
         color: var(--ink-2);
-        margin-top: 6px;
+        margin: 3px 0 0;
+      }
+      .hex {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-2);
+        margin: 0;
       }
       .actions {
         display: grid;
@@ -94,29 +146,158 @@
         gap: 8px;
         margin-top: 10px;
       }
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .section-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-2);
+        margin: 0;
+      }
+      .link-btn {
+        background: none;
+        border: none;
+        color: var(--ink-2);
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: underline;
+        padding: 4px 6px;
+      }
+      .recent-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .recent-chip {
+        min-height: 32px;
+        padding: 4px 8px;
+        border: 1px solid var(--border);
+        background: var(--subtle);
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chip-dot {
+        width: 12px;
+        height: 12px;
+        border: 1px solid var(--ink);
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      details.card summary {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-2);
+        cursor: pointer;
+        user-select: none;
+      }
+      .shades-row {
+        display: flex;
+        gap: 4px;
+        margin-top: 10px;
+      }
+      .shade-btn {
+        flex: 1;
+        min-height: 36px;
+        border: 1px solid var(--ink);
+        padding: 0;
+      }
+      .grad-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .grad-bar {
+        flex: 1;
+        height: 32px;
+        border: 1px solid var(--ink);
+      }
+      .status-line {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        margin: 6px 0 0;
+      }
+      footer {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--ink-2);
+      }
+      footer a {
+        color: var(--ink-2);
+        font-weight: 700;
+      }
+      .hidden {
+        display: none;
+      }
     </style>
   </head>
   <body>
     <header>
-      <h1>Warna Apa</h1>
-      <button id="pickBtn" class="btn btn-primary" type="button">Pick Color</button>
+      <img src="logo.png" alt="Warna Apa" class="logo" />
+      <div class="header-tools">
+        <button id="langBtn" class="btn" type="button" aria-label="Toggle language">BM</button>
+        <button id="themeBtn" class="btn" type="button" aria-label="Switch theme">Dark</button>
+      </div>
     </header>
 
-    <div id="resultCard" class="card">
+    <button id="pickBtn" class="btn btn-primary btn-pick" type="button">Pick Color</button>
+
+    <section id="resultCard" class="card" aria-live="polite">
       <div class="row">
         <div>
           <p id="familyText" class="family">Ready</p>
           <p id="shadeText" class="shade">Click Pick Color to sample any pixel on screen.</p>
+          <p id="descText" class="desc"></p>
+        </div>
+        <div class="swatch-col">
+          <div id="swatch" class="swatch" style="background: #f4f4f5"></div>
           <p id="hexText" class="hex"></p>
         </div>
-        <div id="swatch" class="swatch" style="background: #f4f4f5"></div>
       </div>
 
       <div class="actions">
         <button id="speakBtn" class="btn" type="button" disabled>Speak</button>
         <button id="copyBtn" class="btn" type="button" disabled>Copy Hex</button>
       </div>
-    </div>
+    </section>
+
+    <section id="recentSection" class="card hidden">
+      <div class="section-head">
+        <p id="recentTitle" class="section-title">Recent Colors</p>
+        <button id="clearRecentBtn" class="link-btn" type="button">Clear</button>
+      </div>
+      <div id="recentList" class="recent-list"></div>
+    </section>
+
+    <details id="shadesSection" class="card hidden">
+      <summary id="shadesTitle">Shades &amp; Gradient</summary>
+      <div id="shadesRow" class="shades-row"></div>
+      <p id="shadeStatus" class="status-line hidden"></p>
+      <div class="grad-row">
+        <div id="gradBar" class="grad-bar"></div>
+        <button id="copyCssBtn" class="btn" type="button">Copy CSS</button>
+      </div>
+    </details>
+
+    <footer>
+      <span>by eez space</span>
+      <a href="https://dhmzee1102.github.io/warna-apa/" target="_blank" rel="noopener noreferrer">Web App</a>
+    </footer>
 
     <script src="popup.js"></script>
   </body>

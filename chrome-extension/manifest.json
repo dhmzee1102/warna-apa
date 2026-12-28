@@ -1,10 +1,21 @@
 {
   "manifest_version": 3,
   "name": "Warna Apa: Accessible Color Identifier",
-  "version": "1.0.0",
-  "description": "Instant, plain-language color identification with CIELAB matching and voice readout for color vision deficiency.",
+  "version": "1.1.0",
+  "description": "Instant, plain-language color identification with CIELAB matching, Bahasa Melayu/English voice readout, recent colors, and shades.",
+  "author": "eez space",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Warna Apa: Pick Color"
+    "default_title": "Warna Apa: Pick Color",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   }
 }
