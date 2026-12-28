@@ -23,6 +23,26 @@ export function App() {
   const [colorA, setColorA] = useState<ColorReading | null>(null);
   const [colorB, setColorB] = useState<ColorReading | null>(null);
   const [pickerBubble, setPickerBubble] = useState<ColorReading | null>(null);
+  const [history, setHistory] = useState<ColorReading[]>(() => {
+    try {
+      const saved = localStorage.getItem('warna-apa-history');
+      return saved ? (JSON.parse(saved) as ColorReading[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const addToHistory = useCallback((item: ColorReading) => {
+    setHistory((prev) => {
+      const next = [item, ...prev.filter((x) => x.hex !== item.hex)].slice(0, 8);
+      try {
+        localStorage.setItem('warna-apa-history', JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
   const isCalibrated =
@@ -151,10 +171,11 @@ export function App() {
       const picked = identifyColor(r, g, b, null, false);
       setReading(picked);
       setPickerBubble(picked);
+      addToHistory(picked);
     } catch {
       // User cancelled EyeDropper
     }
-  }, []);
+  }, [addToHistory]);
 
   const canFreeze = mode === 'live' || mode === 'frozen';
 
@@ -351,6 +372,45 @@ export function App() {
               }}
               canPin={Boolean(reading)}
             />
+
+            {history.length > 0 && (
+              <section
+                aria-label="Recent color history"
+                className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4"
+              >
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+                    Recent Colors
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistory([]);
+                      localStorage.removeItem('warna-apa-history');
+                    }}
+                    className="text-xs font-bold underline text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {history.map((item) => (
+                    <button
+                      key={item.hex}
+                      type="button"
+                      onClick={() => {
+                        setReading(item);
+                        setPickerBubble(item);
+                      }}
+                      title={`${item.baseFamily} (${item.shade}) ${item.hex}`}
+                      aria-label={`Select ${item.baseFamily} ${item.shade} ${item.hex}`}
+                      style={{ backgroundColor: item.hex }}
+                      className="w-9 h-9 border-2 border-[var(--ink-primary)] hover:scale-105"
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Desktop action bar */}
             <div className="hidden lg:grid grid-cols-3 gap-3">

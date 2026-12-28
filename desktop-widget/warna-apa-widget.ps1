@@ -7,6 +7,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 public class BarHelper {
     [DllImport("user32.dll")]
@@ -17,6 +18,12 @@ public class BarHelper {
 
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     public static void DragWindow(IntPtr handle) {
         ReleaseCapture();
@@ -43,8 +50,18 @@ public class BarHelper {
         }
     }
 }
+
+public class HotkeyForm : Form {
+    public event Action HotkeyPressed;
+    protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x0312 && m.WParam.ToInt32() == 1) {
+            if (HotkeyPressed != null) HotkeyPressed();
+        }
+        base.WndProc(ref m);
+    }
+}
 "@
-Add-Type -TypeDefinition $cs -ReferencedAssemblies System.Drawing
+Add-Type -TypeDefinition $cs -ReferencedAssemblies System.Drawing, System.Windows.Forms
 
 $dict = @(
     @('Pure White', 'White', '#FFFFFF'),
@@ -128,14 +145,14 @@ function Identify-Color([System.Drawing.Color]$c) {
         }
     }
     $hex = "#{0:X2}{1:X2}{2:X2}" -f $c.R, $c.G, $c.B
-    return @{ Shade = $best[0]; Family = $best[1]; Hex = $hex }
+    return @{ Shade = $best[0]; Family = $best[1]; Hex = $hex; Color = $c }
 }
 
 $speech = New-Object System.Speech.Synthesis.SpeechSynthesizer
 
 $w = 480
-$h = 44
-$form = New-Object System.Windows.Forms.Form
+$h = 72
+$form = New-Object HotkeyForm
 $form.Text = "Warna Apa"
 $form.Size = New-Object System.Drawing.Size($w, $h)
 $form.TopMost = $true
@@ -161,7 +178,7 @@ $swatch.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F4F4F5')
 $form.Controls.Add($swatch)
 
 $msgLbl = New-Object System.Windows.Forms.Label
-$msgLbl.Text = "Warna Apa — Click Pick to sample"
+$msgLbl.Text = "Ctrl+Shift+C or Pick to sample"
 $msgLbl.Location = New-Object System.Drawing.Point(42, 12)
 $msgLbl.Size = New-Object System.Drawing.Size(208, 20)
 $msgLbl.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
@@ -224,8 +241,58 @@ $closeBtn.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing
 $closeBtn.Add_Click({ $form.Close() })
 $form.Controls.Add($closeBtn)
 
+# Recent color history strip
+$recentLbl = New-Object System.Windows.Forms.Label
+$recentLbl.Text = "Recent:"
+$recentLbl.Location = New-Object System.Drawing.Point(10, 44)
+$recentLbl.Size = New-Object System.Drawing.Size(48, 18)
+$recentLbl.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
+$recentLbl.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#71717A')
+$recentLbl.Add_MouseDown($dragHandler)
+$form.Controls.Add($recentLbl)
+
+$historyPanel = New-Object System.Windows.Forms.FlowLayoutPanel
+$historyPanel.Location = New-Object System.Drawing.Point(60, 42)
+$historyPanel.Size = New-Object System.Drawing.Size(408, 24)
+$historyPanel.BackColor = [System.Drawing.Color]::Transparent
+$form.Controls.Add($historyPanel)
+
 $script:lastResult = $null
 $script:picking = $false
+$script:history = New-Object System.Collections.ArrayList
+
+function Select-Reading($res) {
+    $script:lastResult = $res
+    $swatch.BackColor = $res.Color
+    $msgLbl.Text = "$($res.Family) ($($res.Shade)) $($res.Hex)"
+    $speakBtn.Enabled = $true
+    $copyBtn.Enabled = $true
+    $copyBtn.Text = "Copy"
+}
+
+function Render-History {
+    $historyPanel.Controls.Clear()
+    foreach ($item in $script:history) {
+        $btn = New-Object System.Windows.Forms.Button
+        $btn.Size = New-Object System.Drawing.Size(20, 20)
+        $btn.Margin = New-Object System.Windows.Forms.Padding(0, 0, 5, 0)
+        $btn.FlatStyle = 'Flat'
+        $btn.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#111113')
+        $btn.BackColor = $item.Color
+        $captured = $item
+        $btn.Add_Click({ Select-Reading $captured })
+        $historyPanel.Controls.Add($btn)
+    }
+}
+
+function Start-Pick {
+    if ($script:picking) { return }
+    $script:picking = $true
+    $pickBtn.Text = "..."
+    $msgLbl.Text = "Click any pixel on screen..."
+    Start-Sleep -Milliseconds 180
+    $timer.Start()
+}
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 25
@@ -237,23 +304,19 @@ $timer.Add_Tick({
         $pos = [System.Windows.Forms.Cursor]::Position
         $col = [BarHelper]::GetPixelAt($pos)
         $res = Identify-Color $col
-        $script:lastResult = $res
-        $swatch.BackColor = $col
-        $msgLbl.Text = "$($res.Family) ($($res.Shade)) $($res.Hex)"
-        $speakBtn.Enabled = $true
-        $copyBtn.Enabled = $true
-        $copyBtn.Text = "Copy"
+        Select-Reading $res
         $pickBtn.Text = "Pick"
+
+        # Add to recent history (max 10, deduplicated by Hex)
+        $existing = $script:history | Where-Object { $_.Hex -eq $res.Hex }
+        if ($existing) { $script:history.Remove($existing) }
+        $script:history.Insert(0, $res)
+        if ($script:history.Count -gt 10) { $script:history.RemoveAt(10) }
+        Render-History
     }
 })
 
-$pickBtn.Add_Click({
-    $script:picking = $true
-    $pickBtn.Text = "..."
-    $msgLbl.Text = "Click any pixel on screen..."
-    Start-Sleep -Milliseconds 180
-    $timer.Start()
-})
+$pickBtn.Add_Click({ Start-Pick })
 
 $speakBtn.Add_Click({
     if ($script:lastResult) {
@@ -267,6 +330,18 @@ $copyBtn.Add_Click({
         [System.Windows.Forms.Clipboard]::SetText($script:lastResult.Hex)
         $copyBtn.Text = "Ok!"
     }
+})
+
+# Register Ctrl+Shift+C (MOD_CONTROL=0x0002, MOD_SHIFT=0x0004, VK_C=0x43)
+$form.Add_Shown({
+    [BarHelper]::RegisterHotKey($form.Handle, 1, 0x0006, 0x43) | Out-Null
+})
+$form.add_HotkeyPressed({
+    if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+    Start-Pick
+})
+$form.Add_FormClosing({
+    [BarHelper]::UnregisterHotKey($form.Handle, 1) | Out-Null
 })
 
 [void]$form.ShowDialog()
