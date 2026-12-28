@@ -23,6 +23,7 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<AppLang>('en');
   const [showAbout, setShowAbout] = useState<boolean>(false);
+  const [showInstall, setShowInstall] = useState<boolean>(false);
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
@@ -224,6 +225,7 @@ export function App() {
       if (event.key === 'Escape') {
         if (showWelcome) dismissWelcome();
         else if (showWhatsNew) dismissWhatsNew();
+        else if (showInstall) setShowInstall(false);
         else if (showAbout) setShowAbout(false);
         else if (showMenu) setShowMenu(false);
         else if (mode === 'frozen') setMode('live');
@@ -231,7 +233,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dismissWelcome, dismissWhatsNew, mode, showAbout, showMenu, showWelcome, showWhatsNew]);
+  }, [dismissWelcome, dismissWhatsNew, mode, showAbout, showInstall, showMenu, showWelcome, showWhatsNew]);
 
   const canFreeze = mode === 'live' || mode === 'frozen';
   const t = UI_COPY[lang];
@@ -293,7 +295,7 @@ export function App() {
             <button
               type="button"
               onClick={() => {
-                handleInstallApp();
+                setShowInstall(true);
                 setShowMenu(false);
               }}
               className="min-h-[44px] px-3 py-2 text-left text-xs font-bold bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
@@ -312,15 +314,6 @@ export function App() {
               <SunMoonIcon className="w-4 h-4" />
               <span>{t.switchTheme}</span>
             </button>
-            <a
-              href="https://github.com/dhmzee1102/warna-apa/releases/download/v1.1.0/warna-apa-desktop-bar-v1.1.0.zip"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setShowMenu(false)}
-              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] inline-flex items-center"
-            >
-              {t.desktopWidget}
-            </a>
             <button
               type="button"
               onClick={() => {
@@ -704,6 +697,56 @@ export function App() {
             >
               {t.gotIt}
             </button>
+          </div>
+        </div>
+      )}
+
+      {showInstall && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-dialog-title"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] max-w-md w-full p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+              <h2 id="install-dialog-title" className="text-lg font-bold text-[var(--ink-primary)]">
+                {t.installModalTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowInstall(false)}
+                aria-label={t.close}
+                className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                {t.close}
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  handleInstallApp();
+                  setShowInstall(false);
+                }}
+                className="w-full text-left p-3.5 border-2 border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
+              >
+                <p className="text-sm font-bold">{t.installWebApp}</p>
+                <p className="text-xs opacity-90 mt-1">{t.installWebAppDesc}</p>
+              </button>
+
+              <a
+                href="https://github.com/dhmzee1102/warna-apa/releases/download/v1.2.1/warna-apa-desktop-bar-v1.1.0.zip"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowInstall(false)}
+                className="w-full text-left p-3.5 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] block"
+              >
+                <p className="text-sm font-bold">{t.installWidget}</p>
+                <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.installWidgetDesc}</p>
+              </a>
+            </div>
           </div>
         </div>
       )}
