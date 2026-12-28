@@ -199,9 +199,9 @@ export function App() {
             <img
               src="./logo.png"
               alt="Warna Apa"
-              width={120}
-              height={40}
-              className="h-10 w-auto object-contain bg-white px-1 border border-[var(--border-subtle)]"
+              width={180}
+              height={56}
+              className="h-12 sm:h-14 w-auto object-contain bg-white"
             />
             <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               {t.subtitle}
