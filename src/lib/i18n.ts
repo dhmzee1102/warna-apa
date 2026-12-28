@@ -101,7 +101,9 @@ export const UI_COPY = {
     notPinned: 'Not pinned',
     aboutTitle: 'About Warna Apa',
     developerLabel: 'Developer',
-    developerValue: 'Nik Hamzee (dhmzee1102)',
+    developerValue: 'eez space',
+    feedback: 'Feedback',
+    feedbackCta: 'Send Feedback on GitHub',
     disclaimerLabel: 'Disclaimer',
     disclaimerBody:
       'Warna Apa is an everyday assistive color-identification tool. Camera sensors, indoor lighting, and screen calibration can affect color accuracy. Do not rely on this app as the sole safety check for critical electrical wiring, medical, or chemical decisions.',
@@ -156,7 +158,9 @@ export const UI_COPY = {
     notPinned: 'Belum dipin',
     aboutTitle: 'Tentang Warna Apa',
     developerLabel: 'Pembangun',
-    developerValue: 'Nik Hamzee (dhmzee1102)',
+    developerValue: 'eez space',
+    feedback: 'Maklum Balas',
+    feedbackCta: 'Hantar Maklum Balas di GitHub',
     disclaimerLabel: 'Penafian',
     disclaimerBody:
       'Warna Apa ialah alat bantuan harian untuk mengenal pasti warna. Sensor kamera, pencahayaan dalaman, dan penentukuran skrin boleh mempengaruhi ketepatan warna. Jangan bergantung sepenuhnya pada aplikasi ini untuk keputusan kritikal seperti pendawaian elektrik, perubatan, atau bahan kimia.',

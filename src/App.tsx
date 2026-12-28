@@ -27,7 +27,6 @@ export function App() {
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
   const [reading, setReading] = useState<ColorReading | null>(null);
-  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [whiteBalanceGain, setWhiteBalanceGain] = useState<[number, number, number]>([1, 1, 1]);
@@ -60,8 +59,6 @@ export function App() {
     whiteBalanceGain[0] !== 1 || whiteBalanceGain[1] !== 1 || whiteBalanceGain[2] !== 1;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const lastSpokenFamilyRef = useRef<string | null>(null);
-  const stableTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -100,30 +97,6 @@ export function App() {
     if (!reading) return;
     speakText(formatSpoken(reading));
   }, [formatSpoken, reading, speakText]);
-
-  // Auto-speak only when the base color family changes and holds steady for ~600ms
-  useEffect(() => {
-    if (!autoSpeak || !reading) return;
-    if (reading.baseFamily === lastSpokenFamilyRef.current) return;
-
-    if (stableTimerRef.current !== null) {
-      window.clearTimeout(stableTimerRef.current);
-    }
-
-    const candidateFamily = reading.baseFamily;
-    const candidateSummary = formatSpoken(reading);
-
-    stableTimerRef.current = window.setTimeout(() => {
-      lastSpokenFamilyRef.current = candidateFamily;
-      speakText(candidateSummary);
-    }, 600);
-
-    return () => {
-      if (stableTimerRef.current !== null) {
-        window.clearTimeout(stableTimerRef.current);
-      }
-    };
-  }, [autoSpeak, formatSpoken, reading, speakText]);
 
   const handleToggleFreeze = useCallback(() => {
     if (mode === 'live') setMode('frozen');
@@ -278,6 +251,15 @@ export function App() {
             >
               {t.about}
             </button>
+            <a
+              href="https://github.com/dhmzee1102/warna-apa/issues/new"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setShowMenu(false)}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] inline-flex items-center"
+            >
+              {t.feedback}
+            </a>
           </div>
         )}
       </header>
@@ -363,30 +345,6 @@ export function App() {
               >
                 <SpeakerIcon className="w-4 h-4" />
                 {t.speak}
-              </button>
-            </div>
-
-            {/* Auto-Speak toggle */}
-            <div className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] px-4 py-3 flex items-center justify-between gap-3">
-              <label
-                htmlFor="auto-speak-toggle"
-                className="text-sm font-bold text-[var(--ink-primary)]"
-              >
-                {t.autoSpeak}
-              </label>
-              <button
-                id="auto-speak-toggle"
-                type="button"
-                role="switch"
-                aria-checked={autoSpeak}
-                onClick={() => setAutoSpeak((prev) => !prev)}
-                className={`min-h-[44px] px-4 py-2 text-xs font-bold uppercase tracking-wider border-2 ${
-                  autoSpeak
-                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
-                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
-                }`}
-              >
-                {autoSpeak ? t.on : t.off}
               </button>
             </div>
 
@@ -672,6 +630,15 @@ export function App() {
                 {t.disclaimerBody}
               </p>
             </div>
+
+            <a
+              href="https://github.com/dhmzee1102/warna-apa/issues/new"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2.5 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-xs text-center inline-flex items-center justify-center hover:opacity-90"
+            >
+              {t.feedbackCta}
+            </a>
           </div>
         </div>
       )}
