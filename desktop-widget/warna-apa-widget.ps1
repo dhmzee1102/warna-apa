@@ -5,19 +5,30 @@ Add-Type -AssemblyName System.Speech
 $cs = @"
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
-public class ScreenPicker {
+public class WindowHelper {
     [DllImport("user32.dll")]
-    public static extern short GetAsyncKeyState(int vKey);
+    public static extern bool ReleaseCapture();
 
-    public static Color GetPixelAt(Point p) {
-        using (Bitmap bmp = new Bitmap(1, 1)) {
-            using (Graphics g = Graphics.FromImage(bmp)) {
-                g.CopyFromScreen(p.X, p.Y, 0, 0, new Size(1, 1));
-            }
-            return bmp.GetPixel(0, 0);
-        }
+    [DllImport("user32.dll")]
+    public static extern int SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam);
+
+    public static void DragWindow(IntPtr handle) {
+        ReleaseCapture();
+        SendMessage(handle, 0xA1, 0x2, 0);
+    }
+
+    public static Region CreateRoundedRegion(int width, int height, int radius) {
+        GraphicsPath path = new GraphicsPath();
+        int d = radius * 2;
+        path.AddArc(0, 0, d, d, 180, 90);
+        path.AddArc(width - d, 0, d, d, 270, 90);
+        path.AddArc(width - d, height - d, d, d, 0, 90);
+        path.AddArc(0, height - d, d, d, 90, 90);
+        path.CloseFigure();
+        return new Region(path);
     }
 }
 "@
@@ -112,42 +123,67 @@ $speech = New-Object System.Speech.Synthesis.SpeechSynthesizer
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Warna Apa"
-$form.Size = New-Object System.Drawing.Size(290, 175)
+$form.Size = New-Object System.Drawing.Size(284, 152)
 $form.TopMost = $true
-$form.FormBorderStyle = 'FixedToolWindow'
-$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#FAFAFA')
+$form.FormBorderStyle = 'None'
+$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#FFFDF9')
 $form.StartPosition = 'Manual'
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$form.Location = New-Object System.Drawing.Point(($screen.Right - 310), ($screen.Bottom - 195))
+$form.Location = New-Object System.Drawing.Point(($screen.Right - 304), ($screen.Bottom - 172))
+$form.Region = [WindowHelper]::CreateRoundedRegion(284, 152, 16)
 
-$pickBtn = New-Object System.Windows.Forms.Button
-$pickBtn.Text = "Pick Color"
-$pickBtn.Location = New-Object System.Drawing.Point(12, 10)
-$pickBtn.Size = New-Object System.Drawing.Size(95, 32)
-$pickBtn.FlatStyle = 'Flat'
-$pickBtn.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#111113')
-$pickBtn.ForeColor = [System.Drawing.Color]::White
-$pickBtn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$form.Controls.Add($pickBtn)
+# Subtle outer border
+$form.Add_Paint({
+    param($s, $e)
+    $pen = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#D4D4D8'), 2)
+    $e.Graphics.DrawPath($pen, (New-Object System.Drawing.Drawing2D.GraphicsPath))
+    $e.Graphics.DrawRectangle($pen, 1, 1, 281, 149)
+})
 
-$speakBtn = New-Object System.Windows.Forms.Button
-$speakBtn.Text = "Speak"
-$speakBtn.Location = New-Object System.Drawing.Point(115, 10)
-$speakBtn.Size = New-Object System.Drawing.Size(75, 32)
-$speakBtn.FlatStyle = 'Flat'
-$speakBtn.Enabled = $false
-$form.Controls.Add($speakBtn)
+# Allow dragging anywhere on the form background
+$dragHandler = {
+    if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+        [WindowHelper]::DragWindow($form.Handle)
+    }
+}
+$form.Add_MouseDown($dragHandler)
 
-$copyBtn = New-Object System.Windows.Forms.Button
-$copyBtn.Text = "Copy"
-$copyBtn.Location = New-Object System.Drawing.Point(198, 10)
-$copyBtn.Size = New-Object System.Drawing.Size(66, 32)
-$copyBtn.FlatStyle = 'Flat'
-$copyBtn.Enabled = $false
-$form.Controls.Add($copyBtn)
+# Top-left title label (draggable)
+$titleLbl = New-Object System.Windows.Forms.Label
+$titleLbl.Text = "Warna Apa"
+$titleLbl.Location = New-Object System.Drawing.Point(14, 10)
+$titleLbl.Size = New-Object System.Drawing.Size(120, 20)
+$titleLbl.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+$titleLbl.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#111113')
+$titleLbl.Add_MouseDown($dragHandler)
+$form.Controls.Add($titleLbl)
 
+# Minimize & Close icon buttons (top-right)
+$minBtn = New-Object System.Windows.Forms.Button
+$minBtn.Text = [char]0x2014
+$minBtn.Location = New-Object System.Drawing.Point(222, 6)
+$minBtn.Size = New-Object System.Drawing.Size(26, 24)
+$minBtn.FlatStyle = 'Flat'
+$minBtn.FlatAppearance.BorderSize = 0
+$minBtn.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#52525B')
+$minBtn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$minBtn.Add_Click({ $form.WindowState = 'Minimized' })
+$form.Controls.Add($minBtn)
+
+$closeBtn = New-Object System.Windows.Forms.Button
+$closeBtn.Text = [char]0x2715
+$closeBtn.Location = New-Object System.Drawing.Point(250, 6)
+$closeBtn.Size = New-Object System.Drawing.Size(26, 24)
+$closeBtn.FlatStyle = 'Flat'
+$closeBtn.FlatAppearance.BorderSize = 0
+$closeBtn.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#52525B')
+$closeBtn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$closeBtn.Add_Click({ $form.Close() })
+$form.Controls.Add($closeBtn)
+
+# Swatch + Readout
 $swatch = New-Object System.Windows.Forms.Panel
-$swatch.Location = New-Object System.Drawing.Point(12, 54)
+$swatch.Location = New-Object System.Drawing.Point(14, 38)
 $swatch.Size = New-Object System.Drawing.Size(48, 48)
 $swatch.BorderStyle = 'FixedSingle'
 $swatch.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F4F4F5')
@@ -155,58 +191,115 @@ $form.Controls.Add($swatch)
 
 $familyLbl = New-Object System.Windows.Forms.Label
 $familyLbl.Text = "Ready"
-$familyLbl.Location = New-Object System.Drawing.Point(70, 52)
-$familyLbl.Size = New-Object System.Drawing.Size(195, 24)
-$familyLbl.Font = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
+$familyLbl.Location = New-Object System.Drawing.Point(72, 36)
+$familyLbl.Size = New-Object System.Drawing.Size(198, 22)
+$familyLbl.Font = New-Object System.Drawing.Font("Segoe UI", 11.5, [System.Drawing.FontStyle]::Bold)
+$familyLbl.Add_MouseDown($dragHandler)
 $form.Controls.Add($familyLbl)
 
 $shadeLbl = New-Object System.Windows.Forms.Label
-$shadeLbl.Text = "Click Pick Color, then click anywhere"
-$shadeLbl.Location = New-Object System.Drawing.Point(70, 78)
-$shadeLbl.Size = New-Object System.Drawing.Size(195, 20)
+$shadeLbl.Text = "Click Pick to freeze & sample"
+$shadeLbl.Location = New-Object System.Drawing.Point(72, 59)
+$shadeLbl.Size = New-Object System.Drawing.Size(198, 16)
 $shadeLbl.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#4A4A52')
 $shadeLbl.Font = New-Object System.Drawing.Font("Segoe UI", 8.5)
+$shadeLbl.Add_MouseDown($dragHandler)
 $form.Controls.Add($shadeLbl)
 
 $hexLbl = New-Object System.Windows.Forms.Label
 $hexLbl.Text = ""
-$hexLbl.Location = New-Object System.Drawing.Point(70, 100)
-$hexLbl.Size = New-Object System.Drawing.Size(195, 18)
-$hexLbl.Font = New-Object System.Drawing.Font("Consolas", 9)
+$hexLbl.Location = New-Object System.Drawing.Point(72, 76)
+$hexLbl.Size = New-Object System.Drawing.Size(198, 16)
+$hexLbl.Font = New-Object System.Drawing.Font("Consolas", 8.5)
+$hexLbl.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#71717A')
+$hexLbl.Add_MouseDown($dragHandler)
 $form.Controls.Add($hexLbl)
 
+# Bottom action buttons
+$pickBtn = New-Object System.Windows.Forms.Button
+$pickBtn.Text = "Pick Color"
+$pickBtn.Location = New-Object System.Drawing.Point(14, 102)
+$pickBtn.Size = New-Object System.Drawing.Size(102, 34)
+$pickBtn.FlatStyle = 'Flat'
+$pickBtn.FlatAppearance.BorderSize = 0
+$pickBtn.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#111113')
+$pickBtn.ForeColor = [System.Drawing.Color]::White
+$pickBtn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$form.Controls.Add($pickBtn)
+
+$speakBtn = New-Object System.Windows.Forms.Button
+$speakBtn.Text = "Speak"
+$speakBtn.Location = New-Object System.Drawing.Point(124, 102)
+$speakBtn.Size = New-Object System.Drawing.Size(72, 34)
+$speakBtn.FlatStyle = 'Flat'
+$speakBtn.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#D4D4D8')
+$speakBtn.BackColor = [System.Drawing.Color]::White
+$speakBtn.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+$speakBtn.Enabled = $false
+$form.Controls.Add($speakBtn)
+
+$copyBtn = New-Object System.Windows.Forms.Button
+$copyBtn.Text = "Copy"
+$copyBtn.Location = New-Object System.Drawing.Point(202, 102)
+$copyBtn.Size = New-Object System.Drawing.Size(68, 34)
+$copyBtn.FlatStyle = 'Flat'
+$copyBtn.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#D4D4D8')
+$copyBtn.BackColor = [System.Drawing.Color]::White
+$copyBtn.Font = New-Object System.Drawing.Font("Segoe UI", 8.5, [System.Drawing.FontStyle]::Bold)
+$copyBtn.Enabled = $false
+$form.Controls.Add($copyBtn)
+
 $script:lastResult = $null
-$script:picking = $false
 
-$timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 30
-$timer.Add_Tick({
-    if (-not $script:picking) { return }
-    # Left mouse button (0x01) pressed
-    if (([ScreenPicker]::GetAsyncKeyState(0x01) -band 0x8000) -ne 0) {
-        $script:picking = $false
-        $timer.Stop()
-        $form.Cursor = [System.Windows.Forms.Cursors]::Default
-        $pos = [System.Windows.Forms.Cursor]::Position
-        $col = [ScreenPicker]::GetPixelAt($pos)
-        $res = Identify-Color $col
-        $script:lastResult = $res
-        $swatch.BackColor = $col
-        $familyLbl.Text = $res.Family
-        $shadeLbl.Text = "Shade: $($res.Shade)"
-        $hexLbl.Text = $res.Hex
-        $speakBtn.Enabled = $true
-        $copyBtn.Enabled = $true
-        $pickBtn.Text = "Pick Color"
-    }
-})
-
+# Freeze screen into a full-screen overlay so user can pick any pixel cleanly
 $pickBtn.Add_Click({
-    $script:picking = $true
-    $pickBtn.Text = "Click..."
-    $form.Cursor = [System.Windows.Forms.Cursors]::Cross
-    Start-Sleep -Milliseconds 180
-    $timer.Start()
+    $form.Hide()
+    Start-Sleep -Milliseconds 120
+
+    $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $bounds.Size)
+    $g.Dispose()
+
+    $overlay = New-Object System.Windows.Forms.Form
+    $overlay.FormBorderStyle = 'None'
+    $overlay.StartPosition = 'Manual'
+    $overlay.Location = New-Object System.Drawing.Point($bounds.Left, $bounds.Top)
+    $overlay.Size = $bounds.Size
+    $overlay.TopMost = $true
+    $overlay.Cursor = [System.Windows.Forms.Cursors]::Cross
+    $overlay.BackgroundImage = $bmp
+    $overlay.ShowInTaskbar = $false
+
+    $overlay.Add_MouseClick({
+        param($s, $e)
+        if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+            $col = $bmp.GetPixel($e.X, $e.Y)
+            $res = Identify-Color $col
+            $script:lastResult = $res
+            $swatch.BackColor = $col
+            $familyLbl.Text = $res.Family
+            $shadeLbl.Text = "Shade: $($res.Shade)"
+            $hexLbl.Text = $res.Hex
+            $speakBtn.Enabled = $true
+            $copyBtn.Enabled = $true
+            $copyBtn.Text = "Copy"
+        }
+        $overlay.Close()
+    })
+
+    $overlay.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) {
+            $overlay.Close()
+        }
+    })
+
+    [void]$overlay.ShowDialog()
+    $bmp.Dispose()
+    $form.Show()
+    $form.Activate()
 })
 
 $speakBtn.Add_Click({
