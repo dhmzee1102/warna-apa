@@ -52,6 +52,8 @@ export function Viewport({
   const streamRef = useRef<MediaStream | null>(null);
   const lastReadingRef = useRef<ColorReading | null>(null);
   const lastUiUpdateRef = useRef<number>(0);
+  const onReadingRef = useRef(onReading);
+  onReadingRef.current = onReading;
 
   const [pin, setPin] = useState<PinPoint>({ xRatio: 0.5, yRatio: 0.5 });
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -96,9 +98,9 @@ export function Viewport({
         enableHysteresis
       );
       lastReadingRef.current = reading;
-      onReading(reading);
+      onReadingRef.current(reading);
     },
-    [gridSize, onReading, whiteBalanceGain]
+    [gridSize, whiteBalanceGain]
   );
 
   const startCamera = useCallback(async () => {
