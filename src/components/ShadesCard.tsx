@@ -82,18 +82,20 @@ export function ShadesCard({ lockedColor, lang }: ShadesCardProps) {
 
   return (
     <details className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4">
-      <summary className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] select-none flex items-center justify-between gap-2">
-        <span>{t.shadesTitle}</span>
-        {lockedColor && (
-          <span className="inline-flex items-center gap-1.5 text-[var(--ink-primary)] normal-case">
-            <span
-              aria-hidden="true"
-              style={{ backgroundColor: lockedColor.hex }}
-              className="w-3.5 h-3.5 border border-[var(--ink-primary)] inline-block"
-            />
-            {translateFamily(lockedColor.baseFamily, lang)}
-          </span>
-        )}
+      <summary className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] select-none">
+        <span className="inline-flex items-center gap-2">
+          <span>{t.shadesTitle}</span>
+          {lockedColor && (
+            <span className="inline-flex items-center gap-1.5 text-[var(--ink-primary)] normal-case">
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: lockedColor.hex }}
+                className="w-3.5 h-3.5 border border-[var(--ink-primary)] inline-block"
+              />
+              {translateFamily(lockedColor.baseFamily, lang)}
+            </span>
+          )}
+        </span>
       </summary>
 
       {!lockedColor ? (

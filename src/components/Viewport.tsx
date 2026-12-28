@@ -237,15 +237,37 @@ export function Viewport({
   ) => {
     if (mode !== 'frozen' && mode !== 'photo') return;
     const canvas = displayCanvasRef.current;
-    if (!canvas) return;
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-    const nextPin = { xRatio, yRatio };
+    // Account for object-contain letterboxing so the tap maps to the exact image pixel
+    const canvasAspect = canvas.width / canvas.height;
+    const rectAspect = rect.width / rect.height;
+    let drawW = rect.width;
+    let drawH = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (canvasAspect > rectAspect) {
+      drawH = rect.width / canvasAspect;
+      offsetY = (rect.height - drawH) / 2;
+    } else {
+      drawW = rect.height * canvasAspect;
+      offsetX = (rect.width - drawW) / 2;
+    }
+
+    const relX = (event.clientX - rect.left - offsetX) / drawW;
+    const relY = (event.clientY - rect.top - offsetY) / drawH;
+    const xRatio = Math.max(0, Math.min(1, relX));
+    const yRatio = Math.max(0, Math.min(1, relY));
+
+    const nextPin = {
+      xRatio: (offsetX + xRatio * drawW) / rect.width,
+      yRatio: (offsetY + yRatio * drawH) / rect.height,
+    };
     setPin(nextPin);
-    sampleFromCanvas(canvas, nextPin, false);
+    sampleFromCanvas(canvas, { xRatio, yRatio }, false);
   };
 
   const activePin = mode === 'live' ? { xRatio: 0.5, yRatio: 0.5 } : pin;
