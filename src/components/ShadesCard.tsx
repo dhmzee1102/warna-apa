@@ -36,8 +36,8 @@ export function ShadesCard({ reading, colorA, colorB, lang }: ShadesCardProps) {
       ]
     : [];
 
-  const gradStart = colorA ? colorA.hex : shades[1] ?? '#111113';
-  const gradEnd = colorB ? colorB.hex : shades[3] ?? '#FAFAFA';
+  const gradStart = colorA ? colorA.hex : reading?.hex ?? '#111113';
+  const gradEnd = colorB ? colorB.hex : '#FFFFFF';
   const cssGradient = `linear-gradient(90deg, ${gradStart}, ${gradEnd})`;
 
   const handleCopyHex = async (hex: string) => {
