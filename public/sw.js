@@ -1,5 +1,5 @@
 const CACHE_NAME = 'warna-apa-v2';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.png'];
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.png', './app-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
