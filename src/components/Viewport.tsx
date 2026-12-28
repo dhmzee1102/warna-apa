@@ -156,8 +156,10 @@ export function Viewport({
     const ctx = displayCanvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, displayCanvas.width, displayCanvas.height);
-    sampleFromCanvas(displayCanvas, pin, false);
-  }, [mode, pin, sampleFromCanvas]);
+    const centerPin = { xRatio: 0.5, yRatio: 0.5 };
+    setPin(centerPin);
+    sampleFromCanvas(displayCanvas, centerPin, false);
+  }, [mode, sampleFromCanvas]);
 
   // Draw uploaded photo onto the display canvas
   useEffect(() => {
