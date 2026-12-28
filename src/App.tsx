@@ -22,6 +22,7 @@ export function App() {
   const [whiteBalanceGain, setWhiteBalanceGain] = useState<[number, number, number]>([1, 1, 1]);
   const [colorA, setColorA] = useState<ColorReading | null>(null);
   const [colorB, setColorB] = useState<ColorReading | null>(null);
+  const [pickerBubble, setPickerBubble] = useState<ColorReading | null>(null);
 
   const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
   const isCalibrated =
@@ -147,7 +148,9 @@ export function App() {
       const r = (num >> 16) & 255;
       const g = (num >> 8) & 255;
       const b = num & 255;
-      setReading(identifyColor(r, g, b, null, false));
+      const picked = identifyColor(r, g, b, null, false);
+      setReading(picked);
+      setPickerBubble(picked);
     } catch {
       // User cancelled EyeDropper
     }
@@ -169,17 +172,69 @@ export function App() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-            className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-subtle)]"
-          >
-            <SunMoonIcon className="w-4 h-4" />
-            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {supportsEyeDropper && (
+              <button
+                type="button"
+                onClick={handleEyeDropper}
+                className="min-h-[44px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90"
+              >
+                <span>Pick Color</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-subtle)]"
+            >
+              <SunMoonIcon className="w-4 h-4" />
+              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+            </button>
+          </div>
         </div>
       </header>
+
+      {/* Thin floating bubble message for quick Color Picker results */}
+      {pickerBubble && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="sticky top-2 z-40 mx-auto max-w-md w-[calc(100%-2rem)] mt-2 px-3 py-2 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] flex items-center justify-between gap-2.5"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              aria-hidden="true"
+              style={{ backgroundColor: pickerBubble.hex }}
+              className="w-5 h-5 shrink-0 border border-[var(--ink-primary)]"
+            />
+            <p className="text-xs font-bold text-[var(--ink-primary)] truncate">
+              {pickerBubble.baseFamily} ({pickerBubble.shade}){' '}
+              <span className="tabular-mono font-normal text-[var(--ink-secondary)]">
+                {pickerBubble.hex}
+              </span>
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => speakText(pickerBubble.spokenSummary)}
+              aria-label="Speak picked color"
+              className="min-h-[32px] px-2 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[var(--bg-page)]"
+            >
+              Speak
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickerBubble(null)}
+              aria-label="Dismiss color bubble"
+              className="min-h-[32px] min-w-[32px] px-1.5 py-1 text-xs font-bold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main bench: single column on phone, 2-column optical bench on desktop */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
