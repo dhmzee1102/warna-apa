@@ -248,7 +248,9 @@ export function App() {
               alt="Warna Apa"
               width={180}
               height={56}
-              className="h-12 sm:h-14 w-auto object-contain bg-white"
+              className={`h-12 sm:h-14 w-auto object-contain ${
+                theme === 'dark' ? 'invert mix-blend-screen' : 'bg-white'
+              }`}
             />
             <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               {t.subtitle}
