@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CompareCard } from './components/CompareCard';
 import { ReadoutCard } from './components/ReadoutCard';
+import { ShadesCard } from './components/ShadesCard';
 import { Viewport, type ViewportMode } from './components/Viewport';
 import {
   PauseIcon,
@@ -360,6 +361,8 @@ export function App() {
               }}
               canPin={Boolean(reading)}
             />
+
+            <ShadesCard reading={reading} colorA={colorA} colorB={colorB} lang={lang} />
 
             {/* Labeled Recent Colors */}
             {history.length > 0 && (

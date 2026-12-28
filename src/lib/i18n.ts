@@ -125,6 +125,9 @@ export const UI_COPY = {
     liveLabel: 'Live',
     frozenLabel: 'Frozen: Tap to sample',
     photoLabel: 'Photo',
+    shadesTitle: 'Shades & Gradient',
+    copyCss: 'Copy CSS',
+    copied: 'Copied',
   },
   bm: {
     subtitle: 'Pengenal Warna',
@@ -182,5 +185,8 @@ export const UI_COPY = {
     liveLabel: 'Langsung',
     frozenLabel: 'Beku: Tekan untuk sampel',
     photoLabel: 'Foto',
+    shadesTitle: 'Tona & Gradien',
+    copyCss: 'Salin CSS',
+    copied: 'Disalin',
   },
 } as const;
