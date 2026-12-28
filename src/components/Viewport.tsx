@@ -59,6 +59,7 @@ export function Viewport({
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [torchSupported, setTorchSupported] = useState<boolean>(false);
   const [torchOn, setTorchOn] = useState<boolean>(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -107,11 +108,12 @@ export function Viewport({
     [gridSize, whiteBalanceGain]
   );
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (overrideFacing?: 'environment' | 'user') => {
     stopCamera();
     setErrorMessage('');
     onModeChange('loading');
     setPin({ xRatio: 0.5, yRatio: 0.5 });
+    const targetFacing = overrideFacing ?? facingMode;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setErrorMessage(
@@ -124,7 +126,7 @@ export function Viewport({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: targetFacing },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
@@ -297,6 +299,12 @@ export function Viewport({
     }
   }, [torchOn]);
 
+  const handleFlipCamera = useCallback(() => {
+    const next = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(next);
+    startCamera(next);
+  }, [facingMode, startCamera]);
+
   const activePin = mode === 'live' ? { xRatio: 0.5, yRatio: 0.5 } : pin;
   const showReticle = mode === 'live' || mode === 'frozen' || mode === 'photo';
   const t = UI_COPY[lang];
@@ -381,19 +389,30 @@ export function Viewport({
             </span>
           </span>
 
-          {mode === 'live' && torchSupported && (
-            <button
-              type="button"
-              aria-pressed={torchOn}
-              onClick={toggleTorch}
-              className={`pointer-events-auto min-h-[36px] px-3 py-1 text-xs font-bold border-2 ${
-                torchOn
-                  ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
-                  : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
-              }`}
-            >
-              {torchOn ? t.flashOn : t.flashOff}
-            </button>
+          {mode === 'live' && (
+            <div className="flex items-center gap-1.5 pointer-events-auto">
+              {torchSupported && (
+                <button
+                  type="button"
+                  aria-pressed={torchOn}
+                  onClick={toggleTorch}
+                  className={`min-h-[36px] px-3 py-1 text-xs font-bold border-2 ${
+                    torchOn
+                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+                  }`}
+                >
+                  {torchOn ? t.flashOn : t.flashOff}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleFlipCamera}
+                className="min-h-[36px] px-3 py-1 text-xs font-bold border-2 bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]"
+              >
+                {t.flipCamera}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -442,7 +461,7 @@ export function Viewport({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={startCamera}
+              onClick={() => startCamera()}
               className="min-h-[44px] px-4 py-2.5 bg-[var(--bg-surface)] text-[var(--ink-primary)] border-2 border-[var(--border-control)] font-bold text-sm hover:bg-[var(--bg-subtle)]"
             >
               {t.retryCamera}

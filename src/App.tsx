@@ -12,7 +12,7 @@ import {
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
