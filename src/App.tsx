@@ -737,7 +737,7 @@ export function App() {
               </button>
 
               <a
-                href="https://github.com/dhmzee1102/warna-apa/releases/download/v1.2.1/warna-apa-desktop-bar-v1.1.0.zip"
+                href="https://github.com/dhmzee1102/warna-apa/releases/download/v1.2.1/Warna-Apa-Floating-Widget.zip"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setShowInstall(false)}
