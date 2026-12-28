@@ -28,6 +28,7 @@ export function App() {
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
   const [reading, setReading] = useState<ColorReading | null>(null);
+  const [lockedColor, setLockedColor] = useState<ColorReading | null>(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [whiteBalanceGain, setWhiteBalanceGain] = useState<[number, number, number]>([1, 1, 1]);
@@ -100,9 +101,13 @@ export function App() {
   }, [formatSpoken, reading, speakText]);
 
   const handleToggleFreeze = useCallback(() => {
-    if (mode === 'live') setMode('frozen');
-    else if (mode === 'frozen') setMode('live');
-  }, [mode]);
+    if (mode === 'live') {
+      setMode('frozen');
+      if (reading) setLockedColor(reading);
+    } else if (mode === 'frozen') {
+      setMode('live');
+    }
+  }, [mode, reading]);
 
   const handleRequestUpload = useCallback(() => {
     fileInputRef.current?.click();
@@ -152,6 +157,7 @@ export function App() {
       const b = num & 255;
       const picked = identifyColor(r, g, b, null, false);
       setReading(picked);
+      setLockedColor(picked);
       addToHistory(picked);
     } catch {
       // User cancelled EyeDropper
@@ -306,7 +312,12 @@ export function App() {
               whiteBalanceGain={whiteBalanceGain}
               cameraTrigger={cameraTrigger}
               onModeChange={setMode}
-              onReading={setReading}
+              onReading={(r) => {
+                setReading(r);
+                if (mode === 'photo' || mode === 'frozen') {
+                  setLockedColor(r);
+                }
+              }}
               onRequestUpload={handleRequestUpload}
               uploadedImageUrl={uploadedImageUrl}
               uploadedFileName={uploadedFileName}
@@ -362,7 +373,7 @@ export function App() {
               canPin={Boolean(reading)}
             />
 
-            <ShadesCard reading={reading} colorA={colorA} colorB={colorB} lang={lang} />
+            <ShadesCard lockedColor={lockedColor} lang={lang} />
 
             {/* Labeled Recent Colors */}
             {history.length > 0 && (
@@ -390,7 +401,10 @@ export function App() {
                     <button
                       key={item.hex}
                       type="button"
-                      onClick={() => setReading(item)}
+                      onClick={() => {
+                        setReading(item);
+                        setLockedColor(item);
+                      }}
                       className="min-h-[44px] px-2.5 py-1.5 border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-page)]"
                     >
                       <span
