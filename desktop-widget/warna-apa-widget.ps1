@@ -279,8 +279,11 @@ function Render-History {
         $btn.FlatStyle = 'Flat'
         $btn.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#111113')
         $btn.BackColor = $item.Color
-        $captured = $item
-        $btn.Add_Click({ Select-Reading $captured })
+        $btn.Tag = $item
+        $btn.Add_Click({
+            param($s, $e)
+            Select-Reading $s.Tag
+        })
         $historyPanel.Controls.Add($btn)
     }
 }
