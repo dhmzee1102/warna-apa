@@ -194,10 +194,15 @@ export function App() {
       {/* Top instrument bar */}
       <header className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] relative">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-[var(--ink-primary)] truncate">
-              Warna Apa
-            </h1>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h1 className="sr-only">Warna Apa</h1>
+            <img
+              src="./logo.png"
+              alt="Warna Apa"
+              width={40}
+              height={40}
+              className="h-9 w-9 object-contain bg-white border border-[var(--border-subtle)]"
+            />
             <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               {t.subtitle}
             </span>
