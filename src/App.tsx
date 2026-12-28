@@ -12,6 +12,13 @@ import {
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
+const APP_VERSION = '1.2.0';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<AppLang>('en');
@@ -24,6 +31,16 @@ export function App() {
       return false;
     }
   });
+  const [showWhatsNew, setShowWhatsNew] = useState<boolean>(() => {
+    try {
+      const welcomed = localStorage.getItem('warna-apa-welcomed');
+      const seenVer = localStorage.getItem('warna-apa-version');
+      return Boolean(welcomed && seenVer !== APP_VERSION);
+    } catch {
+      return false;
+    }
+  });
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [cameraTrigger, setCameraTrigger] = useState<number>(0);
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
@@ -164,10 +181,36 @@ export function App() {
     }
   }, [addToHistory]);
 
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallApp = useCallback(async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }, [installPrompt]);
+
   const dismissWelcome = useCallback(() => {
     setShowWelcome(false);
     try {
       localStorage.setItem('warna-apa-welcomed', '1');
+      localStorage.setItem('warna-apa-version', APP_VERSION);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const dismissWhatsNew = useCallback(() => {
+    setShowWhatsNew(false);
+    try {
+      localStorage.setItem('warna-apa-version', APP_VERSION);
     } catch {
       // Ignore storage errors
     }
@@ -177,6 +220,7 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (showWelcome) dismissWelcome();
+        else if (showWhatsNew) dismissWhatsNew();
         else if (showAbout) setShowAbout(false);
         else if (showMenu) setShowMenu(false);
         else if (mode === 'frozen') setMode('live');
@@ -184,7 +228,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dismissWelcome, mode, showAbout, showMenu, showWelcome]);
+  }, [dismissWelcome, dismissWhatsNew, mode, showAbout, showMenu, showWelcome, showWhatsNew]);
 
   const canFreeze = mode === 'live' || mode === 'frozen';
   const t = UI_COPY[lang];
@@ -240,7 +284,19 @@ export function App() {
 
         {/* Compact header menu */}
         {showMenu && (
-          <div className="absolute right-4 top-full mt-1 z-40 w-48 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1">
+          <div className="absolute right-4 top-full mt-1 z-40 w-52 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1">
+            {installPrompt && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleInstallApp();
+                  setShowMenu(false);
+                }}
+                className="min-h-[44px] px-3 py-2 text-left text-xs font-bold bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
+              >
+                {t.installApp}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -613,6 +669,33 @@ export function App() {
         </div>
       )}
 
+      {showWhatsNew && !showWelcome && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="whatsnew-dialog-title"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] max-w-md w-full p-6 flex flex-col gap-4">
+            <h2 id="whatsnew-dialog-title" className="text-xl font-bold text-[var(--ink-primary)]">
+              {t.whatsNewTitle}
+            </h2>
+            <ul className="list-disc pl-5 text-sm text-[var(--ink-secondary)] space-y-1.5">
+              {t.whatsNewItems.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={dismissWhatsNew}
+              className="min-h-[48px] px-5 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm hover:opacity-90"
+            >
+              {t.gotIt}
+            </button>
+          </div>
+        </div>
+      )}
+
       {showAbout && (
         <div
           role="dialog"
@@ -642,6 +725,26 @@ export function App() {
               <p className="text-sm font-bold text-[var(--ink-primary)]">
                 {t.developerValue}
               </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
+                {t.versionLabel}
+              </p>
+              <p className="text-sm font-bold tabular-mono text-[var(--ink-primary)]">
+                v{APP_VERSION}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
+                {t.whatsNewTitle}
+              </p>
+              <ul className="list-disc pl-4 text-xs text-[var(--ink-secondary)] space-y-1">
+                {t.whatsNewItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
 
             <div>

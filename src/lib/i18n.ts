@@ -129,6 +129,16 @@ export const UI_COPY = {
     shadesEmpty: 'Freeze, upload, or pick a color to see its shades.',
     copyCss: 'Copy CSS',
     copied: 'Copied',
+    versionLabel: 'Version',
+    whatsNewTitle: "What's New in v1.2.0",
+    whatsNewItems: [
+      'Automatic network-first updates for installed home-screen apps',
+      'Bahasa Melayu & English language support',
+      '7-step CIELAB Shades & CSS Gradient generator',
+      'Labeled Recent Colors & Compare Two Colors',
+    ],
+    gotIt: 'Got it',
+    installApp: 'Install App',
   },
   bm: {
     subtitle: 'Pengenal Warna',
@@ -190,5 +200,15 @@ export const UI_COPY = {
     shadesEmpty: 'Bekukan, muat naik, atau pilih warna untuk lihat tona.',
     copyCss: 'Salin CSS',
     copied: 'Disalin',
+    versionLabel: 'Versi',
+    whatsNewTitle: 'Baharu dalam v1.2.0',
+    whatsNewItems: [
+      'Kemas kini automatik (network-first) untuk aplikasi skrin utama',
+      'Sokongan Bahasa Melayu & Inggeris',
+      'Penjana 7-tona CIELAB & Gradien CSS',
+      'Warna Terkini berlabel & Banding Dua Warna',
+    ],
+    gotIt: 'Faham',
+    installApp: 'Pasang Aplikasi',
   },
 } as const;
