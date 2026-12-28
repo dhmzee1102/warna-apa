@@ -10,9 +10,12 @@ import {
   UploadImageIcon,
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
+import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
 export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [lang, setLang] = useState<AppLang>('en');
+  const [showAbout, setShowAbout] = useState<boolean>(false);
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
   const [reading, setReading] = useState<ColorReading | null>(null);
@@ -67,15 +70,20 @@ export function App() {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang === 'bm' ? 'ms-MY' : 'en-US';
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
     window.speechSynthesis.speak(utterance);
-  }, []);
+  }, [lang]);
 
   const handleSpeakNow = useCallback(() => {
     if (!reading) return;
-    speakText(reading.spokenSummary);
-  }, [reading, speakText]);
+    const text =
+      lang === 'bm'
+        ? `${translateFamily(reading.baseFamily, 'bm')}, tona ${reading.shade}.`
+        : reading.spokenSummary;
+    speakText(text);
+  }, [lang, reading, speakText]);
 
   // Auto-speak only when the base color family changes and holds steady for ~600ms
   useEffect(() => {
@@ -176,6 +184,7 @@ export function App() {
   }, [addToHistory]);
 
   const canFreeze = mode === 'live' || mode === 'frozen';
+  const t = UI_COPY[lang];
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
@@ -187,7 +196,7 @@ export function App() {
               Warna Apa
             </h1>
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Color Identifier
+              {t.subtitle}
             </span>
           </div>
 
@@ -198,9 +207,24 @@ export function App() {
                 onClick={handleEyeDropper}
                 className="min-h-[44px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90"
               >
-                <span>Pick Color</span>
+                <span>{t.pickColor}</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'en' ? 'bm' : 'en'))}
+              aria-label="Toggle language between English and Bahasa Melayu"
+              className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold hover:bg-[var(--bg-subtle)]"
+            >
+              {lang === 'en' ? 'BM' : 'EN'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAbout(true)}
+              className="min-h-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold hover:bg-[var(--bg-subtle)]"
+            >
+              {t.about}
+            </button>
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
@@ -231,7 +255,7 @@ export function App() {
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-4">
-            <ReadoutCard reading={reading} />
+            <ReadoutCard reading={reading} lang={lang} />
 
             {/* Sampling & Speech settings */}
             <section
@@ -466,6 +490,49 @@ export function App() {
         className="hidden"
         aria-hidden="true"
       />
+
+      {showAbout && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="about-dialog-title"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] max-w-md w-full p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+              <h2 id="about-dialog-title" className="text-lg font-bold text-[var(--ink-primary)]">
+                {t.aboutTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAbout(false)}
+                aria-label={t.close}
+                className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                {t.close}
+              </button>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
+                {t.developerLabel}
+              </p>
+              <p className="text-sm font-bold text-[var(--ink-primary)]">
+                {t.developerValue}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
+                {t.disclaimerLabel}
+              </p>
+              <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+                {t.disclaimerBody}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

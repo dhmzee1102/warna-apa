@@ -1,10 +1,13 @@
 import type { ColorReading } from '../lib/colorEngine';
+import { translateFamily, UI_COPY, type AppLang } from '../lib/i18n';
 
 interface ReadoutCardProps {
   reading: ColorReading | null;
+  lang: AppLang;
 }
 
-export function ReadoutCard({ reading }: ReadoutCardProps) {
+export function ReadoutCard({ reading, lang }: ReadoutCardProps) {
+  const t = UI_COPY[lang];
   if (!reading) {
     return (
       <section
@@ -12,17 +15,19 @@ export function ReadoutCard({ reading }: ReadoutCardProps) {
         className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-5"
       >
         <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
-          Color Readout
+          {t.baseFamily}
         </p>
         <p className="text-2xl font-bold text-[var(--ink-primary)] mb-1">
-          Waiting for sample
+          {t.waitingTitle}
         </p>
         <p className="text-sm text-[var(--ink-secondary)]">
-          Start the camera or upload a photo to identify a color.
+          {t.waitingBody}
         </p>
       </section>
     );
   }
+
+  const displayFamily = translateFamily(reading.baseFamily, lang);
 
   return (
     <section
@@ -33,13 +38,13 @@ export function ReadoutCard({ reading }: ReadoutCardProps) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
-            Base Color Family
+            {t.baseFamily}
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-[var(--ink-primary)] leading-tight break-words">
-            {reading.baseFamily}
+            {displayFamily}
           </h2>
           <p className="text-lg font-bold text-[var(--ink-secondary)] mt-1">
-            Shade: <span className="text-[var(--ink-primary)]">{reading.shade}</span>
+            {t.shadeLabel}: <span className="text-[var(--ink-primary)]">{reading.shade}</span>
           </p>
           <p className="text-sm text-[var(--ink-secondary)] mt-1">
             {reading.descriptor}
