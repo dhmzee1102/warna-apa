@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F4F4F5;
+  --ink-primary: #111113;
+  --ink-secondary: #4A4A52;
+  --ink-tertiary: #52525B;
+  --border-subtle: #D4D4D8;
+  --border-control: #71717A;
+  --accent-focus: #92400E;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-theme="dark"] {
+  --bg-page: #0E0E11;
+  --bg-surface: #18181C;
+  --bg-subtle: #222228;
+  --ink-primary: #F4F4F5;
+  --ink-secondary: #A1A1AA;
+  --ink-tertiary: #A1A1AA;
+  --border-subtle: #2E2E36;
+  --border-control: #71717A;
+  --accent-focus: #F59E0B;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-page);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent-focus);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

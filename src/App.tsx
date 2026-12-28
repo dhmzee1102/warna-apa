@@ -1,0 +1,316 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ReadoutCard } from './components/ReadoutCard';
+import { Viewport, type ViewportMode } from './components/Viewport';
+import {
+  PauseIcon,
+  PlayIcon,
+  SpeakerIcon,
+  SunMoonIcon,
+  UploadImageIcon,
+} from './components/Icons';
+import type { ColorReading, SampleGridSize } from './lib/colorEngine';
+
+export function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [mode, setMode] = useState<ViewportMode>('initial');
+  const [gridSize, setGridSize] = useState<SampleGridSize>(5);
+  const [reading, setReading] = useState<ColorReading | null>(null);
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastSpokenFamilyRef = useRef<string | null>(null);
+  const stableTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    return () => {
+      if (uploadedImageUrl) {
+        URL.revokeObjectURL(uploadedImageUrl);
+      }
+    };
+  }, [uploadedImageUrl]);
+
+  const speakText = useCallback((text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
+  const handleSpeakNow = useCallback(() => {
+    if (!reading) return;
+    speakText(reading.spokenSummary);
+  }, [reading, speakText]);
+
+  // Auto-speak only when the base color family changes and holds steady for ~600ms
+  useEffect(() => {
+    if (!autoSpeak || !reading) return;
+    if (reading.baseFamily === lastSpokenFamilyRef.current) return;
+
+    if (stableTimerRef.current !== null) {
+      window.clearTimeout(stableTimerRef.current);
+    }
+
+    const candidateFamily = reading.baseFamily;
+    const candidateSummary = reading.spokenSummary;
+
+    stableTimerRef.current = window.setTimeout(() => {
+      lastSpokenFamilyRef.current = candidateFamily;
+      speakText(candidateSummary);
+    }, 600);
+
+    return () => {
+      if (stableTimerRef.current !== null) {
+        window.clearTimeout(stableTimerRef.current);
+      }
+    };
+  }, [autoSpeak, reading, speakText]);
+
+  const handleToggleFreeze = useCallback(() => {
+    if (mode === 'live') {
+      setMode('frozen');
+    } else if (mode === 'frozen') {
+      setMode('live');
+    }
+  }, [mode]);
+
+  const handleRequestUpload = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (uploadedImageUrl) {
+      URL.revokeObjectURL(uploadedImageUrl);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    setUploadedImageUrl(nextUrl);
+    setUploadedFileName(file.name);
+    setMode('photo');
+    event.target.value = '';
+  };
+
+  // Keyboard shortcuts: Space to freeze/resume when not focused on a button, Escape to return to live
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && mode === 'frozen') {
+        setMode('live');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode]);
+
+  const canFreeze = mode === 'live' || mode === 'frozen';
+
+  return (
+    <div className="min-h-dvh flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
+      {/* Top instrument bar */}
+      <header className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+              ChromaLens
+            </h1>
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+              Color Identifier
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+            className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold inline-flex items-center gap-2 hover:bg-[var(--bg-subtle)]"
+          >
+            <SunMoonIcon className="w-4 h-4" />
+            <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main bench: single column on phone, 2-column optical bench on desktop */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-7">
+            <Viewport
+              mode={mode}
+              gridSize={gridSize}
+              onModeChange={setMode}
+              onReading={setReading}
+              onRequestUpload={handleRequestUpload}
+              uploadedImageUrl={uploadedImageUrl}
+              uploadedFileName={uploadedFileName}
+            />
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <ReadoutCard reading={reading} />
+
+            {/* Sampling & Speech settings */}
+            <section
+              aria-label="Sampling and speech settings"
+              className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4 flex flex-col gap-4"
+            >
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
+                  Sampling Grid
+                </p>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Sampling grid size">
+                  {([1, 5, 10] as SampleGridSize[]).map((size) => {
+                    const active = gridSize === size;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setGridSize(size)}
+                        className={`min-h-[44px] px-3 py-2 text-sm font-bold border-2 ${
+                          active
+                            ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                        }`}
+                      >
+                        {size}x{size} px
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                <label
+                  htmlFor="auto-speak-toggle"
+                  className="text-sm font-bold text-[var(--ink-primary)]"
+                >
+                  Auto-Speak on Change
+                </label>
+                <button
+                  id="auto-speak-toggle"
+                  type="button"
+                  role="switch"
+                  aria-checked={autoSpeak}
+                  onClick={() => setAutoSpeak((prev) => !prev)}
+                  className={`min-h-[44px] px-4 py-2 text-xs font-bold uppercase tracking-wider border-2 ${
+                    autoSpeak
+                      ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  {autoSpeak ? 'On' : 'Off'}
+                </button>
+              </div>
+            </section>
+
+            {/* Desktop action bar */}
+            <div className="hidden lg:grid grid-cols-3 gap-3">
+              <button
+                type="button"
+                disabled={!canFreeze}
+                onClick={handleToggleFreeze}
+                className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)] disabled:opacity-40"
+              >
+                {mode === 'frozen' ? (
+                  <>
+                    <PlayIcon className="w-4 h-4" />
+                    Resume
+                  </>
+                ) : (
+                  <>
+                    <PauseIcon className="w-4 h-4" />
+                    Freeze
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!reading}
+                onClick={handleSpeakNow}
+                className="min-h-[48px] px-4 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-40"
+              >
+                <SpeakerIcon className="w-4 h-4" />
+                Speak
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRequestUpload}
+                className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)]"
+              >
+                <UploadImageIcon className="w-4 h-4" />
+                Upload
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Mobile thumb-friendly bottom action bar */}
+      <nav
+        aria-label="Primary color actions"
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
+      >
+        <div className="max-w-lg mx-auto grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            disabled={!canFreeze}
+            onClick={handleToggleFreeze}
+            className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+          >
+            {mode === 'frozen' ? (
+              <>
+                <PlayIcon className="w-4 h-4" />
+                Resume
+              </>
+            ) : (
+              <>
+                <PauseIcon className="w-4 h-4" />
+                Freeze
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={!reading}
+            onClick={handleSpeakNow}
+            className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+          >
+            <SpeakerIcon className="w-4 h-4" />
+            Speak
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRequestUpload}
+            className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
+          >
+            <UploadImageIcon className="w-4 h-4" />
+            Upload
+          </button>
+        </div>
+      </nav>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
+export default App;
