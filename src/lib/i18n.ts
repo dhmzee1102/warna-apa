@@ -75,6 +75,12 @@ export const UI_COPY = {
     disclaimerBody:
       'Warna Apa is an everyday assistive color-identification tool. Camera sensors, indoor lighting, and screen calibration can affect color accuracy. Do not rely on this app as the sole safety check for critical electrical wiring, medical, or chemical decisions.',
     close: 'Close',
+    cameraTab: 'Camera',
+    uploadTab: 'Upload Photo',
+    welcomeTitle: 'Welcome to Warna Apa',
+    welcomeBody:
+      'Identify everyday colors in plain language with zero guesswork. Point your camera, upload a photo, or pick any color on screen and hear it spoken aloud.',
+    welcomeCta: 'Start Using Warna Apa',
   },
   bm: {
     subtitle: 'Pengenal Warna',
@@ -103,5 +109,11 @@ export const UI_COPY = {
     disclaimerBody:
       'Warna Apa ialah alat bantuan harian untuk mengenal pasti warna. Sensor kamera, pencahayaan dalaman, dan penentukuran skrin boleh mempengaruhi ketepatan warna. Jangan bergantung sepenuhnya pada aplikasi ini untuk keputusan kritikal seperti pendawaian elektrik, perubatan, atau bahan kimia.',
     close: 'Tutup',
+    cameraTab: 'Kamera',
+    uploadTab: 'Muat Naik Foto',
+    welcomeTitle: 'Selamat Datang ke Warna Apa',
+    welcomeBody:
+      'Kenal pasti warna harian dengan bahasa yang mudah dan jelas. Halakan kamera anda, muat naik foto, atau pilih mana-mana warna di skrin untuk mendengarnya disebut.',
+    welcomeCta: 'Mula Gunakan Warna Apa',
   },
 } as const;

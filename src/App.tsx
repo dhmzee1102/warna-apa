@@ -16,6 +16,14 @@ export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [lang, setLang] = useState<AppLang>('en');
   const [showAbout, setShowAbout] = useState<boolean>(false);
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem('warna-apa-welcomed');
+    } catch {
+      return false;
+    }
+  });
+  const [cameraTrigger, setCameraTrigger] = useState<number>(0);
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
   const [reading, setReading] = useState<ColorReading | null>(null);
@@ -183,6 +191,15 @@ export function App() {
     }
   }, [addToHistory]);
 
+  const dismissWelcome = useCallback(() => {
+    setShowWelcome(false);
+    try {
+      localStorage.setItem('warna-apa-welcomed', '1');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const canFreeze = mode === 'live' || mode === 'frozen';
   const t = UI_COPY[lang];
 
@@ -241,11 +258,46 @@ export function App() {
       {/* Main bench: single column on phone, 2-column optical bench on desktop */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            {/* Easy mode switcher: Camera vs Upload Photo */}
+            <div
+              role="tablist"
+              aria-label="Input source"
+              className="grid grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'live' || mode === 'frozen' || mode === 'loading'}
+                onClick={() => setCameraTrigger((n) => n + 1)}
+                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 ${
+                  mode === 'live' || mode === 'frozen' || mode === 'loading'
+                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                {t.cameraTab}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'photo'}
+                onClick={handleRequestUpload}
+                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 ${
+                  mode === 'photo'
+                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                {t.uploadTab}
+              </button>
+            </div>
+
             <Viewport
               mode={mode}
               gridSize={gridSize}
               whiteBalanceGain={whiteBalanceGain}
+              cameraTrigger={cameraTrigger}
               onModeChange={setMode}
               onReading={setReading}
               onRequestUpload={handleRequestUpload}
@@ -490,6 +542,31 @@ export function App() {
         className="hidden"
         aria-hidden="true"
       />
+
+      {showWelcome && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="welcome-dialog-title"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
+          <div className="bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] max-w-md w-full p-6 flex flex-col gap-4">
+            <h2 id="welcome-dialog-title" className="text-xl font-bold text-[var(--ink-primary)]">
+              {t.welcomeTitle}
+            </h2>
+            <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+              {t.welcomeBody}
+            </p>
+            <button
+              type="button"
+              onClick={dismissWelcome}
+              className="min-h-[48px] px-5 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm hover:opacity-90"
+            >
+              {t.welcomeCta}
+            </button>
+          </div>
+        </div>
+      )}
 
       {showAbout && (
         <div

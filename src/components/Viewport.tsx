@@ -24,6 +24,7 @@ interface ViewportProps {
   mode: ViewportMode;
   gridSize: SampleGridSize;
   whiteBalanceGain: [number, number, number];
+  cameraTrigger: number;
   onModeChange: (mode: ViewportMode) => void;
   onReading: (reading: ColorReading) => void;
   onRequestUpload: () => void;
@@ -35,6 +36,7 @@ export function Viewport({
   mode,
   gridSize,
   whiteBalanceGain,
+  cameraTrigger,
   onModeChange,
   onReading,
   onRequestUpload,
@@ -216,6 +218,12 @@ export function Viewport({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [mode, sampleFromCanvas]);
+
+  useEffect(() => {
+    if (cameraTrigger > 0) {
+      startCamera();
+    }
+  }, [cameraTrigger, startCamera]);
 
   useEffect(() => {
     return () => stopCamera();
