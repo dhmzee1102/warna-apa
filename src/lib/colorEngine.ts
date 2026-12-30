@@ -1,4 +1,9 @@
-import { COLOR_DICTIONARY, type ReferenceShade } from './colorDictionary';
+import { differenceCiede2000 } from 'culori';
+import {
+  COLOR_DICTIONARIES,
+  type ColorDictionaryId,
+  type ReferenceShade,
+} from './colorDictionary';
 
 export type SampleGridSize = 1 | 5 | 10;
 
@@ -185,10 +190,6 @@ export function deltaE2000(lab1: LabColor, lab2: LabColor): number {
   return Math.sqrt(lTerm * lTerm + cTerm * cTerm + hTerm * hTerm + RT * cTerm * hTerm);
 }
 
-const PRECOMPUTED_SHADES: PrecomputedShade[] = COLOR_DICTIONARY.map((item) => ({
-  ...item,
-  lab: rgbToLab(item.rgb[0], item.rgb[1], item.rgb[2]),
-}));
 
 function buildDescriptor(lab: LabColor, hsl: HslColor): string {
   const chroma = Math.hypot(lab.a, lab.b);
@@ -213,12 +214,29 @@ function buildDescriptor(lab: LabColor, hsl: HslColor): string {
   return `${saturationWord.charAt(0).toUpperCase() + saturationWord.slice(1)}, ${lightnessWord}`;
 }
 
+const ciede2000 = differenceCiede2000();
+
+const dictionaryCache = new Map<ColorDictionaryId, PrecomputedShade[]>();
+
+function getPrecomputedShades(dictionaryId: ColorDictionaryId): PrecomputedShade[] {
+  const cached = dictionaryCache.get(dictionaryId);
+  if (cached) return cached;
+  const meta = COLOR_DICTIONARIES[dictionaryId] ?? COLOR_DICTIONARIES.everyday;
+  const computed: PrecomputedShade[] = meta.shades.map((s) => ({
+    ...s,
+    lab: rgbToLab(s.rgb[0], s.rgb[1], s.rgb[2]),
+  }));
+  dictionaryCache.set(dictionaryId, computed);
+  return computed;
+}
+
 export function identifyColor(
   r: number,
   g: number,
   b: number,
   previousReading?: ColorReading | null,
-  enableHysteresis = false
+  enableHysteresis = false,
+  dictionaryId: ColorDictionaryId = 'everyday'
 ): ColorReading {
   const clampedR = Math.max(0, Math.min(255, Math.round(r)));
   const clampedG = Math.max(0, Math.min(255, Math.round(g)));
@@ -228,13 +246,21 @@ export function identifyColor(
   const hex = rgbToHex(clampedR, clampedG, clampedB);
   const hsl = rgbToHsl(clampedR, clampedG, clampedB);
 
-  let bestMatch = PRECOMPUTED_SHADES[0];
+  const shades = getPrecomputedShades(dictionaryId);
+  let bestMatch = shades[0];
   let bestDistance = Infinity;
   let previousShadeDistance = Infinity;
   let previousMatch: PrecomputedShade | null = null;
 
-  for (const candidate of PRECOMPUTED_SHADES) {
-    const dist = deltaE2000(lab, candidate.lab);
+  const targetLab = { mode: 'lab' as const, l: lab.l, a: lab.a, b: lab.b };
+
+  for (const candidate of shades) {
+    const dist = ciede2000(targetLab, {
+      mode: 'lab',
+      l: candidate.lab.l,
+      a: candidate.lab.a,
+      b: candidate.lab.b,
+    });
     if (dist < bestDistance) {
       bestDistance = dist;
       bestMatch = candidate;

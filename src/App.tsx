@@ -10,6 +10,7 @@ import {
   SunMoonIcon,
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
+import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
 const APP_VERSION = '1.2.1';
@@ -45,6 +46,14 @@ export function App() {
   const [cameraTrigger, setCameraTrigger] = useState<number>(0);
   const [mode, setMode] = useState<ViewportMode>('initial');
   const [gridSize, setGridSize] = useState<SampleGridSize>(5);
+  const [dictionaryId, setDictionaryId] = useState<ColorDictionaryId>(() => {
+    try {
+      const saved = localStorage.getItem('warna-apa-dictionary') as ColorDictionaryId | null;
+      return saved && saved in COLOR_DICTIONARIES ? saved : 'everyday';
+    } catch {
+      return 'everyday';
+    }
+  });
   const [reading, setReading] = useState<ColorReading | null>(null);
   const [lockedColor, setLockedColor] = useState<ColorReading | null>(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
@@ -173,7 +182,7 @@ export function App() {
       const r = (num >> 16) & 255;
       const g = (num >> 8) & 255;
       const b = num & 255;
-      const picked = identifyColor(r, g, b, null, false);
+      const picked = identifyColor(r, g, b, null, false, dictionaryId);
       setReading(picked);
       setLockedColor(picked);
       addToHistory(picked);
@@ -375,6 +384,7 @@ export function App() {
               mode={mode}
               lang={lang}
               gridSize={gridSize}
+              dictionaryId={dictionaryId}
               whiteBalanceGain={whiteBalanceGain}
               cameraTrigger={cameraTrigger}
               onModeChange={setMode}
@@ -492,6 +502,38 @@ export function App() {
               </summary>
 
               <div className="mt-4 flex flex-col gap-4">
+                <div>
+                  <label
+                    htmlFor="color-dictionary-select"
+                    className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2"
+                  >
+                    Color Dictionary
+                  </label>
+                  <select
+                    id="color-dictionary-select"
+                    value={dictionaryId}
+                    onChange={(e) => {
+                      const next = e.target.value as ColorDictionaryId;
+                      setDictionaryId(next);
+                      try {
+                        localStorage.setItem('warna-apa-dictionary', next);
+                      } catch {
+                        // Ignore storage quota errors
+                      }
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2 text-sm font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                  >
+                    {Object.values(COLOR_DICTIONARIES).map((dict) => (
+                      <option key={dict.id} value={dict.id}>
+                        {dict.label} ({dict.shades.length})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-[var(--ink-secondary)] mt-1.5">
+                    {COLOR_DICTIONARIES[dictionaryId].hint}
+                  </p>
+                </div>
+
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
                     {t.samplingGrid}

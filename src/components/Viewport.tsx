@@ -6,6 +6,7 @@ import {
   type SampleGridSize,
 } from '../lib/colorEngine';
 import { CameraIcon, CrosshairIcon, UploadImageIcon } from './Icons';
+import { type ColorDictionaryId } from '../lib/colorDictionary';
 import { UI_COPY, type AppLang } from '../lib/i18n';
 
 export type ViewportMode =
@@ -25,6 +26,7 @@ interface ViewportProps {
   mode: ViewportMode;
   lang: AppLang;
   gridSize: SampleGridSize;
+  dictionaryId: ColorDictionaryId;
   whiteBalanceGain: [number, number, number];
   cameraTrigger: number;
   onModeChange: (mode: ViewportMode) => void;
@@ -38,6 +40,7 @@ export function Viewport({
   mode,
   lang,
   gridSize,
+  dictionaryId,
   whiteBalanceGain,
   cameraTrigger,
   onModeChange,
@@ -100,12 +103,13 @@ export function Viewport({
         g,
         b,
         lastReadingRef.current,
-        enableHysteresis
+        enableHysteresis,
+        dictionaryId
       );
       lastReadingRef.current = reading;
       onReadingRef.current(reading);
     },
-    [gridSize, whiteBalanceGain]
+    [gridSize, whiteBalanceGain, dictionaryId]
   );
 
   const startCamera = useCallback(async (overrideFacing?: 'environment' | 'user') => {
