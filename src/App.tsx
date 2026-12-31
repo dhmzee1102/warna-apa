@@ -789,6 +789,27 @@ export function App() {
                 <p className="text-sm font-bold">{t.installWidget}</p>
                 <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.installWidgetDesc}</p>
               </a>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <a
+                  href="https://chromewebstore.google.com/detail/warna-apa-accessible-colo/ffcdnhcenaadmblnniikikfgpfalieni"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowInstall(false)}
+                  className="min-h-[44px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold text-center inline-flex items-center justify-center hover:bg-[var(--bg-subtle)]"
+                >
+                  {t.installChrome}
+                </a>
+                <a
+                  href="https://microsoftedge.microsoft.com/addons/detail/warna-apa-accessible-col/kobfjemachijaaaahofakplnbfehphpi"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowInstall(false)}
+                  className="min-h-[44px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold text-center inline-flex items-center justify-center hover:bg-[var(--bg-subtle)]"
+                >
+                  {t.installEdge}
+                </a>
+              </div>
             </div>
           </div>
         </div>

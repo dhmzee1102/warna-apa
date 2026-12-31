@@ -8,6 +8,9 @@ Warna Apa is an offline-ready color identification tool built for people with co
 
 Live web app: https://dhmzee1102.github.io/warna-apa/
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-111113?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/warna-apa-accessible-colo/ffcdnhcenaadmblnniikikfgpfalieni)
+[![Microsoft Edge Add-ons](https://img.shields.io/badge/Microsoft%20Edge-Install-111113?style=for-the-badge&logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/warna-apa-accessible-col/kobfjemachijaaaahofakplnbfehphpi)
+
 ## Why it exists
 
 Everyday color checks like matching clothes, reading router or charger LEDs, checking produce ripeness, or distinguishing colored wires often fail with single-pixel pickers because camera sensor noise makes the name flicker. Warna Apa averages a configurable pixel grid (`5x5` by default), converts sRGB to CIELAB (D65), and matches against a curated dictionary of 120+ everyday shades using CIEDE2000 perceptual distance with hysteresis stabilization.

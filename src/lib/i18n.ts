@@ -148,6 +148,8 @@ export const UI_COPY = {
     installWebAppDesc: 'Add Warna Apa to your phone or desktop for 1-tap offline access.',
     installWidget: 'Windows Floating Widget (.zip)',
     installWidgetDesc: 'Always-on-top Windows bar with Ctrl+Shift+C global color picker.',
+    installChrome: 'Chrome Web Store Extension',
+    installEdge: 'Microsoft Edge Add-on',
     installHint:
       'To install: tap Share -> Add to Home Screen (iOS), or click the Install icon in your browser address bar (Chrome/Edge).',
   },
@@ -230,6 +232,8 @@ export const UI_COPY = {
     installWebAppDesc: 'Tambah Warna Apa ke telefon atau desktop untuk akses luar talian.',
     installWidget: 'Widget Terapung Windows (.zip)',
     installWidgetDesc: 'Bar Windows sentiasa di atas dengan pintasan Ctrl+Shift+C.',
+    installChrome: 'Sambungan Chrome Web Store',
+    installEdge: 'Tambahan Microsoft Edge',
     installHint:
       'Untuk pasang: tekan Kongsi -> Tambah ke Skrin Utama (iOS), atau tekan ikon Pasang di bar alamat pelayar (Chrome/Edge).',
   },
