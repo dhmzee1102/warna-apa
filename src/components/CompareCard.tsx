@@ -11,6 +11,22 @@ interface CompareCardProps {
   canPin: boolean;
 }
 
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a: [number, number, number], b: [number, number, number]): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 function describeComparison(a: ColorReading, b: ColorReading, lang: AppLang): string {
   const delta = deltaE2000(a.lab, b.lab);
   const famA = translateFamily(a.baseFamily, lang);
@@ -135,11 +151,20 @@ export function CompareCard({
         </div>
       </div>
 
-      {colorA && colorB && (
-        <p className="text-sm font-bold text-[var(--ink-primary)] pt-2 border-t border-[var(--border-subtle)]">
-          {describeComparison(colorA, colorB, lang)}
-        </p>
-      )}
+      {colorA && colorB && (() => {
+        const ratio = contrastRatio(colorA.rgb, colorB.rgb);
+        const level = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA Large' : lang === 'bm' ? 'Rendah' : 'Low';
+        return (
+          <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-col gap-1">
+            <p className="text-sm font-bold text-[var(--ink-primary)]">
+              {describeComparison(colorA, colorB, lang)}
+            </p>
+            <p className="text-xs font-bold tabular-mono text-[var(--ink-secondary)]">
+              {lang === 'bm' ? 'Kontras' : 'Contrast'}: {ratio.toFixed(1)}:1 ({level})
+            </p>
+          </div>
+        );
+      })()}
     </section>
   );
 }

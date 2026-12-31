@@ -13,7 +13,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -418,13 +418,27 @@ export function App() {
                     onChange={(e) => {
                       const next = e.target.value as ColorDictionaryId;
                       setDictionaryId(next);
+                      if (reading) {
+                        const updated = identifyColor(
+                          reading.rgb[0],
+                          reading.rgb[1],
+                          reading.rgb[2],
+                          null,
+                          false,
+                          next
+                        );
+                        setReading(updated);
+                        if (lockedColor && lockedColor.hex === reading.hex) {
+                          setLockedColor(updated);
+                        }
+                      }
                       try {
                         localStorage.setItem('warna-apa-dictionary', next);
                       } catch {
                         // Ignore storage quota errors
                       }
                     }}
-                    className="min-h-[36px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                    className="min-h-[44px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
                   >
                     {Object.values(COLOR_DICTIONARIES).map((dict) => (
                       <option key={dict.id} value={dict.id}>
