@@ -13,7 +13,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
