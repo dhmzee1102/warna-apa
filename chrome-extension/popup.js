@@ -99,6 +99,52 @@ const DICTIONARY = [
   ['Plum', 'Dark Purple', '#672958'],
 ];
 
+const EXTRA_DICTS = {
+  css: [
+    ['Coral', 'Orange', '#FF7F50'],
+    ['Crimson', 'Red', '#DC143C'],
+    ['DodgerBlue', 'Bright Blue', '#1E90FF'],
+    ['ForestGreen', 'Dark Green', '#228B22'],
+    ['Gold', 'Yellow', '#FFD700'],
+    ['HotPink', 'Bright Pink', '#FF69B4'],
+    ['Indigo', 'Dark Purple', '#4B0082'],
+    ['MediumSeaGreen', 'Green', '#3CB371'],
+    ['MidnightBlue', 'Dark Blue', '#191970'],
+    ['RebeccaPurple', 'Purple', '#663399'],
+    ['RoyalBlue', 'Blue', '#4169E1'],
+    ['SlateGray', 'Gray', '#708090'],
+    ['Teal', 'Teal', '#008080'],
+    ['Tomato', 'Red', '#FF6347'],
+    ['Turquoise', 'Teal', '#40E0D0'],
+  ],
+  ral: [
+    ['RAL 3020 Traffic Red', 'Red', '#CC0605'],
+    ['RAL 2004 Pure Orange', 'Orange', '#E75B12'],
+    ['RAL 1023 Traffic Yellow', 'Yellow', '#FAD201'],
+    ['RAL 6018 Yellow Green', 'Bright Green', '#57A639'],
+    ['RAL 6005 Moss Green', 'Dark Green', '#2F4538'],
+    ['RAL 5015 Sky Blue', 'Blue', '#2271B3'],
+    ['RAL 5002 Ultramarine Blue', 'Dark Blue', '#20214F'],
+    ['RAL 4005 Blue Lilac', 'Purple', '#6C4675'],
+    ['RAL 7016 Anthracite Grey', 'Dark Gray', '#293133'],
+    ['RAL 9010 Pure White', 'White', '#FFFFFF'],
+    ['RAL 9005 Jet Black', 'Black', '#0A0A0A'],
+  ],
+  pantone: [
+    ['Classic Blue', 'Blue', '#0F4C81'],
+    ['Living Coral', 'Orange', '#FF6F61'],
+    ['Ultra Violet', 'Purple', '#5F4B8B'],
+    ['Greenery', 'Bright Green', '#88B04B'],
+    ['Rose Quartz', 'Light Pink', '#F7CAC9'],
+    ['Serenity', 'Light Blue', '#92A8D1'],
+    ['Marsala', 'Dark Red', '#964F4C'],
+    ['Emerald', 'Green', '#009B77'],
+    ['Tangerine Tango', 'Bright Orange', '#DD4124'],
+    ['Peach Fuzz', 'Light Orange', '#FFBE98'],
+    ['Mocha Mousse', 'Brown', '#A47864'],
+  ],
+};
+
 const FAMILY_BM = {
   White: 'Putih',
   'Off-White': 'Putih Krim',
@@ -157,6 +203,7 @@ const COPY = {
     unsupported: 'EyeDropper API is not supported in this browser.',
     dark: 'Dark',
     light: 'Light',
+    dictLabel: 'Names',
   },
   bm: {
     pick: 'Pilih Warna',
@@ -173,6 +220,7 @@ const COPY = {
     unsupported: 'EyeDropper tidak disokong dalam pelayar ini.',
     dark: 'Gelap',
     light: 'Cerah',
+    dictLabel: 'Kamus',
   },
 };
 
@@ -259,10 +307,19 @@ function deltaE2000(lab1, lab2) {
   return Math.sqrt(Math.pow(dLp / SL, 2) + Math.pow(dCp / SC, 2) + Math.pow(dHp / SH, 2) + RT * (dCp / SC) * (dHp / SH));
 }
 
-const PRECOMPUTED = DICTIONARY.map(([shade, family, hex]) => {
-  const [r, g, b] = hexToRgb(hex);
-  return { shade, family, hex, lab: rgbToLab(r, g, b) };
-});
+function precompute(list) {
+  return list.map(([shade, family, hex]) => {
+    const [r, g, b] = hexToRgb(hex);
+    return { shade, family, hex, lab: rgbToLab(r, g, b) };
+  });
+}
+
+const PRECOMPUTED_MAP = {
+  everyday: precompute(DICTIONARY),
+  css: precompute(EXTRA_DICTS.css),
+  ral: precompute(EXTRA_DICTS.ral),
+  pantone: precompute(EXTRA_DICTS.pantone),
+};
 
 function buildDescriptor(lab, lang) {
   const chroma = Math.hypot(lab.a, lab.b);
@@ -281,12 +338,13 @@ function buildDescriptor(lab, lang) {
   return `${sat}, ${light}`;
 }
 
-function identifyColor(hex) {
+function identifyColor(hex, dictId = 'everyday') {
   const [r, g, b] = hexToRgb(hex);
   const lab = rgbToLab(r, g, b);
-  let best = PRECOMPUTED[0];
+  const list = PRECOMPUTED_MAP[dictId] || PRECOMPUTED_MAP.everyday;
+  let best = list[0];
   let bestDist = Infinity;
-  for (const item of PRECOMPUTED) {
+  for (const item of list) {
     const d = deltaE2000(lab, item.lab);
     if (d < bestDist) {
       bestDist = d;
@@ -313,6 +371,7 @@ function buildLabShades(lab) {
 
 let lang = localStorage.getItem('wa-ext-lang') || 'en';
 let theme = localStorage.getItem('wa-ext-theme') || 'light';
+let dictId = localStorage.getItem('wa-ext-dict') || 'everyday';
 let history = [];
 try {
   history = JSON.parse(localStorage.getItem('wa-ext-history') || '[]');
@@ -341,6 +400,8 @@ const shadesRow = document.getElementById('shadesRow');
 const shadeStatus = document.getElementById('shadeStatus');
 const gradBar = document.getElementById('gradBar');
 const copyCssBtn = document.getElementById('copyCssBtn');
+const dictLabel = document.getElementById('dictLabel');
+const dictSelect = document.getElementById('dictSelect');
 
 function displayFamily(fam) {
   return lang === 'bm' ? FAMILY_BM[fam] || fam : fam;
@@ -358,6 +419,8 @@ function renderAll() {
   clearRecentBtn.textContent = t.clear;
   shadesTitle.textContent = t.shades;
   copyCssBtn.textContent = t.copyCss;
+  dictLabel.textContent = t.dictLabel;
+  dictSelect.value = dictId;
 
   if (!lastResult) {
     familyText.textContent = t.ready;
@@ -435,7 +498,7 @@ pickBtn.addEventListener('click', async () => {
   try {
     const dropper = new window.EyeDropper();
     const res = await dropper.open();
-    const identified = identifyColor(res.sRGBHex);
+    const identified = identifyColor(res.sRGBHex, dictId);
     lastResult = identified;
     history = [identified, ...history.filter((x) => x.hex !== identified.hex)].slice(0, 6);
     localStorage.setItem('wa-ext-history', JSON.stringify(history));
@@ -479,6 +542,15 @@ copyCssBtn.addEventListener('click', async () => {
 clearRecentBtn.addEventListener('click', () => {
   history = [];
   localStorage.removeItem('wa-ext-history');
+  renderAll();
+});
+
+dictSelect.addEventListener('change', (e) => {
+  dictId = e.target.value;
+  localStorage.setItem('wa-ext-dict', dictId);
+  if (lastResult) {
+    lastResult = identifyColor(lastResult.hex, dictId);
+  }
   renderAll();
 });
 

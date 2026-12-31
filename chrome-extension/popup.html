@@ -230,6 +230,25 @@
         font-weight: 700;
         margin: 6px 0 0;
       }
+      .dict-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .dict-select {
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+        background: var(--subtle);
+        color: var(--ink);
+        font-family: inherit;
+      }
       footer {
         margin-top: 10px;
         display: flex;
@@ -258,6 +277,15 @@
     <button id="pickBtn" class="btn btn-primary btn-pick" type="button">Pick Color</button>
 
     <section id="resultCard" class="card" aria-live="polite">
+      <div class="dict-row">
+        <label id="dictLabel" for="dictSelect" class="section-title">Names</label>
+        <select id="dictSelect" class="dict-select">
+          <option value="everyday">Everyday</option>
+          <option value="css">CSS / Web</option>
+          <option value="ral">RAL Classic</option>
+          <option value="pantone">Pantone-style</option>
+        </select>
+      </div>
       <div class="row">
         <div>
           <p id="familyText" class="family">Ready</p>
@@ -295,7 +323,7 @@
     </details>
 
     <footer>
-      <span>by eez space</span>
+      <span>v1.2.0 · eez space</span>
       <a href="https://dhmzee1102.github.io/warna-apa/" target="_blank" rel="noopener noreferrer">Web App</a>
     </footer>
 
