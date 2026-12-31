@@ -31,7 +31,7 @@ This repository contains the web app, a Manifest V3 browser extension, and a lig
 - Labeled recent color history saved in `localStorage`, plus a collapsible 7-step CIELAB shades and CSS gradient generator.
 - Desktop `EyeDropper` support on Chromium browsers and an offline Service Worker + Web App Manifest.
 
-### 2. Chrome Extension (`chrome-extension/`)
+### 2. Browser Extension (Chrome & Microsoft Edge) (`chrome-extension/`)
 
 A compact Manifest V3 popup (`v1.1.0`) that works on any webpage without requesting host permissions:
 
@@ -65,9 +65,9 @@ Build the production bundle into `dist/`:
 npm run build
 ```
 
-### Load the Chrome extension locally
+### Load the Browser Extension locally (Chrome / Edge)
 
-1. Open `chrome://extensions` in Chrome, Edge, or Brave.
+1. Open `chrome://extensions` (or `edge://extensions` in Microsoft Edge).
 2. Enable **Developer mode** in the top-right corner.
 3. Click **Load unpacked** and select the `chrome-extension` folder inside this repository.
 
