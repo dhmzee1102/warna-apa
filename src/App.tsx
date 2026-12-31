@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CompareCard } from './components/CompareCard';
 import { ReadoutCard } from './components/ReadoutCard';
 import { ShadesCard } from './components/ShadesCard';
+import { TutorialModal } from './components/TutorialModal';
 import { Viewport, type ViewportMode } from './components/Viewport';
 import {
   PauseIcon,
@@ -13,7 +14,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -25,6 +26,7 @@ export function App() {
   const [lang, setLang] = useState<AppLang>('en');
   const [showAbout, setShowAbout] = useState<boolean>(false);
   const [showInstall, setShowInstall] = useState<boolean>(false);
+  const [showTutorial, setShowTutorial] = useState<boolean>(false);
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
@@ -212,6 +214,7 @@ export function App() {
 
   const dismissWelcome = useCallback(() => {
     setShowWelcome(false);
+    setShowTutorial(true);
     try {
       localStorage.setItem('warna-apa-welcomed', '1');
       localStorage.setItem('warna-apa-version', APP_VERSION);
@@ -233,6 +236,7 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (showWelcome) dismissWelcome();
+        else if (showTutorial) setShowTutorial(false);
         else if (showWhatsNew) dismissWhatsNew();
         else if (showInstall) setShowInstall(false);
         else if (showAbout) setShowAbout(false);
@@ -242,7 +246,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dismissWelcome, dismissWhatsNew, mode, showAbout, showInstall, showMenu, showWelcome, showWhatsNew]);
+  }, [dismissWelcome, dismissWhatsNew, mode, showAbout, showInstall, showMenu, showTutorial, showWelcome, showWhatsNew]);
 
   const canFreeze = mode === 'live' || mode === 'frozen';
   const t = UI_COPY[lang];
@@ -322,6 +326,16 @@ export function App() {
             >
               <SunMoonIcon className="w-4 h-4" />
               <span>{t.switchTheme}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowTutorial(true);
+                setShowMenu(false);
+              }}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              {t.tutorial}
             </button>
             <button
               type="button"
@@ -827,6 +841,10 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showTutorial && (
+        <TutorialModal lang={lang} onClose={() => setShowTutorial(false)} />
       )}
 
       {showAbout && (
