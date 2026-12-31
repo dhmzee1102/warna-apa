@@ -13,7 +13,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -401,7 +401,40 @@ export function App() {
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-4">
-            <ReadoutCard reading={reading} lang={lang} />
+            <ReadoutCard
+              reading={reading}
+              lang={lang}
+              toolbar={
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-subtle)]">
+                  <label
+                    htmlFor="color-dictionary-select"
+                    className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] shrink-0"
+                  >
+                    {t.dictionaryLabel}
+                  </label>
+                  <select
+                    id="color-dictionary-select"
+                    value={dictionaryId}
+                    onChange={(e) => {
+                      const next = e.target.value as ColorDictionaryId;
+                      setDictionaryId(next);
+                      try {
+                        localStorage.setItem('warna-apa-dictionary', next);
+                      } catch {
+                        // Ignore storage quota errors
+                      }
+                    }}
+                    className="min-h-[36px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                  >
+                    {Object.values(COLOR_DICTIONARIES).map((dict) => (
+                      <option key={dict.id} value={dict.id}>
+                        {dict.label} ({dict.shades.length})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              }
+            />
 
             {/* Desktop primary actions */}
             <div className={`hidden lg:grid gap-3 ${canFreeze ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -435,21 +468,6 @@ export function App() {
                 {t.speak}
               </button>
             </div>
-
-            <CompareCard
-              lang={lang}
-              colorA={colorA}
-              colorB={colorB}
-              onPinA={() => reading && setColorA(reading)}
-              onPinB={() => reading && setColorB(reading)}
-              onClear={() => {
-                setColorA(null);
-                setColorB(null);
-              }}
-              canPin={Boolean(reading)}
-            />
-
-            <ShadesCard lockedColor={lockedColor} lang={lang} />
 
             {/* Labeled Recent Colors */}
             {history.length > 0 && (
@@ -495,6 +513,21 @@ export function App() {
               </section>
             )}
 
+            <CompareCard
+              lang={lang}
+              colorA={colorA}
+              colorB={colorB}
+              onPinA={() => reading && setColorA(reading)}
+              onPinB={() => reading && setColorB(reading)}
+              onClear={() => {
+                setColorA(null);
+                setColorB(null);
+              }}
+              canPin={Boolean(reading)}
+            />
+
+            <ShadesCard lockedColor={lockedColor} lang={lang} />
+
             {/* Collapsible Advanced settings & technical codes */}
             <details className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4">
               <summary className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] select-none">
@@ -502,38 +535,6 @@ export function App() {
               </summary>
 
               <div className="mt-4 flex flex-col gap-4">
-                <div>
-                  <label
-                    htmlFor="color-dictionary-select"
-                    className="block text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2"
-                  >
-                    Color Dictionary
-                  </label>
-                  <select
-                    id="color-dictionary-select"
-                    value={dictionaryId}
-                    onChange={(e) => {
-                      const next = e.target.value as ColorDictionaryId;
-                      setDictionaryId(next);
-                      try {
-                        localStorage.setItem('warna-apa-dictionary', next);
-                      } catch {
-                        // Ignore storage quota errors
-                      }
-                    }}
-                    className="w-full min-h-[44px] px-3 py-2 text-sm font-bold border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-                  >
-                    {Object.values(COLOR_DICTIONARIES).map((dict) => (
-                      <option key={dict.id} value={dict.id}>
-                        {dict.label} ({dict.shades.length})
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-[var(--ink-secondary)] mt-1.5">
-                    {COLOR_DICTIONARIES[dictionaryId].hint}
-                  </p>
-                </div>
-
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
                     {t.samplingGrid}

@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import type { ColorReading } from '../lib/colorEngine';
 import { translateDescriptor, translateFamily, UI_COPY, type AppLang } from '../lib/i18n';
 
 interface ReadoutCardProps {
   reading: ColorReading | null;
   lang: AppLang;
+  toolbar?: ReactNode;
 }
 
-export function ReadoutCard({ reading, lang }: ReadoutCardProps) {
+export function ReadoutCard({ reading, lang, toolbar }: ReadoutCardProps) {
   const t = UI_COPY[lang];
   if (!reading) {
     return (
@@ -14,6 +16,7 @@ export function ReadoutCard({ reading, lang }: ReadoutCardProps) {
         aria-label={t.baseFamily}
         className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-5"
       >
+        {toolbar}
         <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-2">
           {t.baseFamily}
         </p>
@@ -36,6 +39,7 @@ export function ReadoutCard({ reading, lang }: ReadoutCardProps) {
       aria-live="polite"
       className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-5"
     >
+      {toolbar}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] mb-1">
