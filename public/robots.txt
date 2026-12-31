@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dhmzee1102.github.io/warna-apa/sitemap.xml
