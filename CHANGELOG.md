@@ -2,6 +2,10 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.5.0] - 2027-01-01
+- Added kid-friendly **Kids Mode** (`Mod Kanak-Kanak`) with 1-word color names, giant `56px` Speak button, and auto-speak on tap
+- Added playful **"Find This Color!"** mini-game for kids, parents, and teachers
+
 ## [1.4.3] - 2027-01-01
 - Added Web Share Target (`share_target`) so Android users can tap **Share -> Warna Apa** from any screenshot or photo
 

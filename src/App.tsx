@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CompareCard } from './components/CompareCard';
+import { KidsPanel } from './components/KidsPanel';
 import { ReadoutCard } from './components/ReadoutCard';
 import { ShadesCard } from './components/ShadesCard';
 import { TutorialModal } from './components/TutorialModal';
@@ -12,9 +13,9 @@ import {
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
-import { translateFamily, translateShade, UI_COPY, type AppLang } from './lib/i18n';
+import { translateFamily, translateShade, toSimpleColorName, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.5.0';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,6 +29,13 @@ export function App() {
   const [showInstall, setShowInstall] = useState<boolean>(false);
   const [showTutorial, setShowTutorial] = useState<boolean>(false);
   const [showMenu, setShowMenu] = useState<boolean>(false);
+  const [kidsMode, setKidsMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('warna-apa-kids') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('warna-apa-welcomed');
@@ -235,6 +243,18 @@ export function App() {
     }
   }, [installPrompt, lang]);
 
+  const toggleKidsMode = useCallback(() => {
+    setKidsMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('warna-apa-kids', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   const dismissWelcome = useCallback(() => {
     setShowWelcome(false);
     setShowTutorial(true);
@@ -296,7 +316,16 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {supportsEyeDropper && (
+            {kidsMode && (
+              <button
+                type="button"
+                onClick={toggleKidsMode}
+                className="min-h-[44px] px-3 py-2 border-2 border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold hover:opacity-90"
+              >
+                {t.exitKidsMode}
+              </button>
+            )}
+            {supportsEyeDropper && !kidsMode && (
               <button
                 type="button"
                 onClick={handleEyeDropper}
@@ -349,6 +378,16 @@ export function App() {
             >
               <SunMoonIcon className="w-4 h-4" />
               <span>{t.switchTheme}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                toggleKidsMode();
+                setShowMenu(false);
+              }}
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              {kidsMode ? t.exitKidsMode : t.kidsMode}
             </button>
             <button
               type="button"
@@ -429,6 +468,9 @@ export function App() {
                 setReading(r);
                 if (mode === 'photo' || mode === 'frozen') {
                   setLockedColor(r);
+                  if (kidsMode) {
+                    speakText(toSimpleColorName(r.baseFamily, lang));
+                  }
                 }
               }}
               onRequestUpload={handleRequestUpload}
@@ -438,6 +480,10 @@ export function App() {
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-4">
+            {kidsMode ? (
+              <KidsPanel reading={reading} lang={lang} onSpeak={speakText} />
+            ) : (
+              <>
             <ReadoutCard
               reading={reading}
               lang={lang}
@@ -667,6 +713,8 @@ export function App() {
                 )}
               </div>
             </details>
+              </>
+            )}
           </div>
         </div>
       </main>

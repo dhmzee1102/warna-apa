@@ -118,6 +118,68 @@ export function translateShade(shade: string, lang: AppLang): string {
   return SHADE_BM[shade] ?? shade;
 }
 
+const SIMPLE_COLOR_EN: Record<string, string> = {
+  White: 'White',
+  'Off-White': 'White',
+  'Light Gray': 'Gray',
+  Gray: 'Gray',
+  'Dark Gray': 'Gray',
+  Black: 'Black',
+  Red: 'Red',
+  'Bright Red': 'Red',
+  'Dark Red': 'Red',
+  'Light Pink': 'Pink',
+  Pink: 'Pink',
+  'Bright Pink': 'Pink',
+  'Dark Pink': 'Pink',
+  'Light Orange': 'Orange',
+  Orange: 'Orange',
+  'Bright Orange': 'Orange',
+  'Dark Orange': 'Orange',
+  'Beige / Tan': 'Brown',
+  'Light Brown': 'Brown',
+  Brown: 'Brown',
+  'Dark Brown': 'Brown',
+  'Light Yellow': 'Yellow',
+  Yellow: 'Yellow',
+  'Bright Yellow': 'Yellow',
+  'Dark Yellow': 'Yellow',
+  'Light Green': 'Green',
+  Green: 'Green',
+  'Bright Green': 'Green',
+  'Dark Green': 'Green',
+  'Light Teal': 'Blue',
+  Teal: 'Blue',
+  'Dark Teal': 'Blue',
+  'Light Blue': 'Blue',
+  Blue: 'Blue',
+  'Bright Blue': 'Blue',
+  'Dark Blue': 'Blue',
+  'Light Purple': 'Purple',
+  Purple: 'Purple',
+  'Dark Purple': 'Purple',
+};
+
+const SIMPLE_COLOR_BM: Record<string, string> = {
+  White: 'Putih',
+  Gray: 'Kelabu',
+  Black: 'Hitam',
+  Red: 'Merah',
+  Pink: 'Merah Jambu',
+  Orange: 'Oren',
+  Brown: 'Coklat',
+  Yellow: 'Kuning',
+  Green: 'Hijau',
+  Blue: 'Biru',
+  Purple: 'Ungu',
+};
+
+export function toSimpleColorName(baseFamily: string, lang: AppLang): string {
+  const simpleEn = SIMPLE_COLOR_EN[baseFamily] ?? baseFamily;
+  if (lang === 'en') return simpleEn;
+  return SIMPLE_COLOR_BM[simpleEn] ?? simpleEn;
+}
+
 export function translateDescriptor(descriptor: string, lang: AppLang): string {
   if (lang === 'en') return descriptor;
   const parts = descriptor.split(',').map((s) => s.trim());
@@ -195,13 +257,18 @@ export const UI_COPY = {
     copyCss: 'Copy CSS',
     copied: 'Copied',
     versionLabel: 'Version',
-    whatsNewTitle: "What's New in v1.4.3",
+    whatsNewTitle: "What's New in v1.5.0",
     whatsNewItems: [
-      'Share to Warna Apa from Android screenshots & photo gallery (PWA)',
-      'Smart low-light & warm-lighting hints in live camera mode',
-      'LED Halo Sampling Mode for tiny router & charger indicator lights',
-      'Highlight Similar Colors (Spotlight) on frozen frames & photos',
+      'Kid-friendly Kids Mode with 1-word color names & auto-speak on tap',
+      'Playful "Find This Color!" mini-game for kids, parents & teachers',
+      'Share to Warna Apa from Android screenshots & photo gallery',
+      'LED Halo Sampling Mode & smart lighting hints',
     ],
+    kidsMode: 'Kids Mode',
+    exitKidsMode: 'Exit Kids',
+    kidsFindTitle: 'Can you find:',
+    kidsFoundIt: 'Found it!',
+    kidsNextColor: 'New Color',
     tutorial: 'Tutorial',
     skip: 'Skip',
     back: 'Back',
@@ -308,13 +375,18 @@ export const UI_COPY = {
     copyCss: 'Salin CSS',
     copied: 'Disalin',
     versionLabel: 'Versi',
-    whatsNewTitle: 'Baharu dalam v1.4.3',
+    whatsNewTitle: 'Baharu dalam v1.5.0',
     whatsNewItems: [
-      'Kongsi ke Warna Apa terus dari tangkapan skrin & galeri Android (PWA)',
-      'Petunjuk cahaya malap & cahaya kekuningan dalam mod kamera langsung',
-      'Mod Pensampelan Halo LED untuk lampu penunjuk kecil (penghala/pengecas)',
-      'Sorot Warna Serupa pada bingkai beku & foto',
+      'Mod Kanak-Kanak dengan nama warna 1 perkataan & sebut automatik',
+      'Permainan "Cari Warna Ini!" untuk kanak-kanak, ibu bapa & guru',
+      'Kongsi ke Warna Apa terus dari tangkapan skrin & galeri Android',
+      'Mod Pensampelan Halo LED & petunjuk cahaya',
     ],
+    kidsMode: 'Mod Kanak-Kanak',
+    exitKidsMode: 'Keluar',
+    kidsFindTitle: 'Boleh cari warna:',
+    kidsFoundIt: 'Jumpa!',
+    kidsNextColor: 'Warna Lain',
     tutorial: 'Panduan',
     skip: 'Langkau',
     back: 'Kembali',
