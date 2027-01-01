@@ -57,6 +57,29 @@ function buildLabShades(lab: LabColor): string[] {
   return result;
 }
 
+async function copyText(text: string): Promise<void> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {
+    // Fall back to execCommand when Clipboard API is restricted
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand('copy');
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
+
 export function ShadesCard({ lockedColor, lang }: ShadesCardProps) {
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [copiedCss, setCopiedCss] = useState<boolean>(false);
@@ -68,14 +91,14 @@ export function ShadesCard({ lockedColor, lang }: ShadesCardProps) {
     : '';
 
   const handleCopyHex = async (hex: string) => {
-    await navigator.clipboard.writeText(hex);
+    await copyText(hex);
     setCopiedHex(hex);
     setTimeout(() => setCopiedHex(null), 1500);
   };
 
   const handleCopyCss = async () => {
     if (!cssGradient) return;
-    await navigator.clipboard.writeText(`background: ${cssGradient};`);
+    await copyText(`background: ${cssGradient};`);
     setCopiedCss(true);
     setTimeout(() => setCopiedCss(false), 1500);
   };
@@ -108,7 +131,7 @@ export function ShadesCard({ lockedColor, lang }: ShadesCardProps) {
                 key={hex}
                 type="button"
                 onClick={() => handleCopyHex(hex)}
-                aria-label={`Copy ${hex}`}
+                aria-label={`${t.copyAction} ${hex}`}
                 style={{ backgroundColor: hex }}
                 className="flex-1 min-h-[44px] border border-[var(--ink-primary)] hover:opacity-90"
               />

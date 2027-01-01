@@ -13,9 +13,16 @@ import {
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
-import { translateFamily, translateShade, toSimpleColorName, UI_COPY, type AppLang } from './lib/i18n';
+import {
+  translateDictionaryLabel,
+  translateFamily,
+  translateShade,
+  toSimpleColorName,
+  UI_COPY,
+  type AppLang,
+} from './lib/i18n';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -337,7 +344,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'en' ? 'bm' : 'en'))}
-              aria-label="Toggle language between English and Bahasa Melayu"
+              aria-label={t.toggleLangAria}
               className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-bold hover:bg-[var(--bg-subtle)]"
             >
               {lang === 'en' ? 'BM' : 'EN'}
@@ -345,6 +352,7 @@ export function App() {
             <button
               type="button"
               aria-expanded={showMenu}
+              aria-haspopup="menu"
               aria-label={t.menu}
               onClick={() => setShowMenu((prev) => !prev)}
               className="min-h-[44px] min-w-[44px] px-3 py-2 border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-sm font-bold hover:bg-[var(--bg-subtle)]"
@@ -356,19 +364,25 @@ export function App() {
 
         {/* Compact header menu */}
         {showMenu && (
-          <div className="absolute right-4 top-full mt-1 z-40 w-52 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1">
+          <div
+            role="menu"
+            aria-label={t.menu}
+            className="absolute right-4 top-full mt-1 z-40 w-52 bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] p-2 flex flex-col gap-1"
+          >
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 setShowInstall(true);
                 setShowMenu(false);
               }}
-              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:opacity-90"
+              className="min-h-[44px] px-3 py-2 text-left text-xs font-bold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
               {t.installApp}
             </button>
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
                 setShowMenu(false);
@@ -381,6 +395,7 @@ export function App() {
             </button>
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 toggleKidsMode();
                 setShowMenu(false);
@@ -391,6 +406,7 @@ export function App() {
             </button>
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 setShowTutorial(true);
                 setShowMenu(false);
@@ -401,6 +417,7 @@ export function App() {
             </button>
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 setShowAbout(true);
                 setShowMenu(false);
@@ -410,6 +427,7 @@ export function App() {
               {t.about}
             </button>
             <a
+              role="menuitem"
               href="https://github.com/dhmzee1102/warna-apa/issues/new"
               target="_blank"
               rel="noopener noreferrer"
@@ -423,11 +441,15 @@ export function App() {
       </header>
 
       {/* Main bench */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
+      <main
+        className={`flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 ${
+          !kidsMode || canFreeze ? 'pb-24 lg:pb-6' : 'pb-6'
+        }`}
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 flex flex-col gap-3">
             {/* Easy mode switcher: Camera vs Upload Photo */}
-            <div role="tablist" aria-label="Input source" className="grid grid-cols-2 gap-2">
+            <div role="tablist" aria-label={t.inputSourceAria} className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 role="tab"
@@ -473,6 +495,7 @@ export function App() {
                   }
                 }
               }}
+              onCommitReading={addToHistory}
               onRequestUpload={handleRequestUpload}
               uploadedImageUrl={uploadedImageUrl}
               uploadedFileName={uploadedFileName}
@@ -522,11 +545,11 @@ export function App() {
                         // Ignore storage quota errors
                       }
                     }}
-                    className="min-h-[44px] px-2.5 py-1 text-xs font-bold border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+                    className="h-11 px-2.5 py-0 text-xs font-bold leading-normal border border-[var(--border-control)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] max-w-[68%] self-center"
                   >
                     {Object.values(COLOR_DICTIONARIES).map((dict) => (
                       <option key={dict.id} value={dict.id}>
-                        {dict.label} ({dict.shades.length})
+                        {translateDictionaryLabel(dict.id, dict.label, lang)} ({dict.shades.length})
                       </option>
                     ))}
                   </select>
@@ -629,7 +652,7 @@ export function App() {
             {/* Collapsible Advanced settings & technical codes */}
             <details className="bg-[var(--bg-surface)] border-2 border-[var(--border-control)] p-4">
               <summary className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] select-none">
-                {t.advanced}
+                {canFreeze ? t.advanced : t.advancedPhoto}
               </summary>
 
               <div className="mt-4 flex flex-col gap-4">
@@ -719,43 +742,51 @@ export function App() {
         </div>
       </main>
 
-      {/* Mobile thumb-friendly bottom action bar */}
-      <nav
-        aria-label="Primary color actions"
-        className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
-      >
-        <div className={`max-w-lg mx-auto grid gap-2 ${canFreeze ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {canFreeze && (
-            <button
-              type="button"
-              onClick={handleToggleFreeze}
-              className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
-            >
-              {mode === 'frozen' ? (
-                <>
-                  <PlayIcon className="w-4 h-4" />
-                  {t.resume}
-                </>
-              ) : (
-                <>
-                  <PauseIcon className="w-4 h-4" />
-                  {t.freeze}
-                </>
-              )}
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={!reading}
-            onClick={handleSpeakNow}
-            className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+      {/* Mobile thumb-friendly bottom action bar (hidden in Kids Mode unless camera can freeze) */}
+      {(!kidsMode || canFreeze) && (
+        <nav
+          aria-label={t.primaryActionsAria}
+          className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
+        >
+          <div
+            className={`max-w-lg mx-auto grid gap-2 ${
+              canFreeze && !kidsMode ? 'grid-cols-2' : 'grid-cols-1'
+            }`}
           >
-            <SpeakerIcon className="w-4 h-4" />
-            {t.speak}
-          </button>
-        </div>
-      </nav>
+            {canFreeze && (
+              <button
+                type="button"
+                onClick={handleToggleFreeze}
+                className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
+              >
+                {mode === 'frozen' ? (
+                  <>
+                    <PlayIcon className="w-4 h-4" />
+                    {t.resume}
+                  </>
+                ) : (
+                  <>
+                    <PauseIcon className="w-4 h-4" />
+                    {t.freeze}
+                  </>
+                )}
+              </button>
+            )}
+
+            {!kidsMode && (
+              <button
+                type="button"
+                disabled={!reading}
+                onClick={handleSpeakNow}
+                className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+              >
+                <SpeakerIcon className="w-4 h-4" />
+                {t.speak}
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
 
       <input
         ref={fileInputRef}

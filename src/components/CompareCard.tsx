@@ -1,5 +1,5 @@
 import { deltaE2000, type ColorReading } from '../lib/colorEngine';
-import { translateFamily, UI_COPY, type AppLang } from '../lib/i18n';
+import { translateFamily, translateShade, UI_COPY, type AppLang } from '../lib/i18n';
 
 interface CompareCardProps {
   lang: AppLang;
@@ -31,11 +31,13 @@ function describeComparison(a: ColorReading, b: ColorReading, lang: AppLang): st
   const delta = deltaE2000(a.lab, b.lab);
   const famA = translateFamily(a.baseFamily, lang);
   const famB = translateFamily(b.baseFamily, lang);
+  const shadeA = translateShade(a.shade, lang);
+  const shadeB = translateShade(b.shade, lang);
 
   if (lang === 'bm') {
     if (delta < 5) return `Padanan sangat dekat: kedua-duanya ${famA}.`;
     if (a.baseFamily === b.baseFamily) {
-      return `Keluarga sama (${famA}), tona berbeza: ${a.shade} vs ${b.shade}.`;
+      return `Keluarga sama (${famA}), tona berbeza: ${shadeA} vs ${shadeB}.`;
     }
     if (delta < 18) return `Tona hampir sama: ${famA} vs ${famB}.`;
     return `Warna berbeza: ${famA} vs ${famB}.`;
@@ -43,7 +45,7 @@ function describeComparison(a: ColorReading, b: ColorReading, lang: AppLang): st
 
   if (delta < 5) return `Very close match: both are ${famA}.`;
   if (a.baseFamily === b.baseFamily) {
-    return `Same family (${famA}), different shades: ${a.shade} vs ${b.shade}.`;
+    return `Same family (${famA}), different shades: ${shadeA} vs ${shadeB}.`;
   }
   if (delta < 18) return `Similar tone: ${famA} vs ${famB}.`;
   return `Distinct colors: ${famA} vs ${famB}.`;
@@ -106,7 +108,7 @@ export function CompareCard({
                   {translateFamily(colorA.baseFamily, lang)}
                 </p>
                 <p className="text-xs text-[var(--ink-secondary)] truncate">
-                  {colorA.shade}
+                  {translateShade(colorA.shade, lang)}
                 </p>
               </div>
             </div>
@@ -141,7 +143,7 @@ export function CompareCard({
                   {translateFamily(colorB.baseFamily, lang)}
                 </p>
                 <p className="text-xs text-[var(--ink-secondary)] truncate">
-                  {colorB.shade}
+                  {translateShade(colorB.shade, lang)}
                 </p>
               </div>
             </div>

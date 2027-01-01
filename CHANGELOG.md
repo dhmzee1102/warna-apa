@@ -2,6 +2,14 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.5.1] - 2027-01-01
+- Fixed Color Dictionary and Sampling Grid switching so tapped photo/frozen pins stay in place instead of resetting to center
+- Fixed Highlight mode sampling so tapping a dimmed region reads the true original pixel color
+- Tapping colors on uploaded photos & frozen frames now records them into Recent Colors
+- Removed duplicate sticky bottom Speak bar in Kids Mode on mobile/tablet screens
+- Translated pinned Compare shades, dictionary option labels, and screen-reader aria-labels in Bahasa Melayu
+- Fixed Tutorial Step 2 copy (`Everyday, XKCD, CSS, RAL`), hid `calibrate` in Photo mode Advanced label, added resilient clipboard fallback for Copy CSS/Hex, and polished `☰` menu styling & mobile `<select>` alignment
+
 ## [1.5.0] - 2027-01-01
 - Added kid-friendly **Kids Mode** (`Mod Kanak-Kanak`) with 1-word color names, giant `56px` Speak button, and auto-speak on tap
 - Added playful **"Find This Color!"** mini-game for kids, parents, and teachers

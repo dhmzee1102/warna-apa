@@ -31,6 +31,7 @@ interface ViewportProps {
   cameraTrigger: number;
   onModeChange: (mode: ViewportMode) => void;
   onReading: (reading: ColorReading) => void;
+  onCommitReading?: (reading: ColorReading) => void;
   onRequestUpload: () => void;
   uploadedImageUrl: string | null;
   uploadedFileName: string | null;
@@ -45,6 +46,7 @@ export function Viewport({
   cameraTrigger,
   onModeChange,
   onReading,
+  onCommitReading,
   onRequestUpload,
   uploadedImageUrl,
   uploadedFileName,
@@ -55,8 +57,11 @@ export function Viewport({
   const streamRef = useRef<MediaStream | null>(null);
   const lastReadingRef = useRef<ColorReading | null>(null);
   const lastUiUpdateRef = useRef<number>(0);
+  const imagePinRef = useRef<PinPoint>({ xRatio: 0.5, yRatio: 0.5 });
   const onReadingRef = useRef(onReading);
   onReadingRef.current = onReading;
+  const onCommitReadingRef = useRef(onCommitReading);
+  onCommitReadingRef.current = onCommitReading;
 
   const [pin, setPin] = useState<PinPoint>({ xRatio: 0.5, yRatio: 0.5 });
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -83,22 +88,55 @@ export function Viewport({
     (
       canvas: HTMLCanvasElement,
       targetPin: PinPoint,
-      enableHysteresis: boolean
+      enableHysteresis: boolean,
+      commitToHistory = false
     ) => {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx || canvas.width === 0 || canvas.height === 0) return;
 
       const x = targetPin.xRatio * canvas.width;
       const y = targetPin.yRatio * canvas.height;
-      const [rawR, rawG, rawB] = sampleCanvasGrid(
-        ctx,
-        x,
-        y,
-        canvas.width,
-        canvas.height,
-        gridSize,
-        mode === 'live' && ledMode
-      );
+
+      let rawR = 0;
+      let rawG = 0;
+      let rawB = 0;
+
+      // In frozen/photo mode, sample from originalImageDataRef so Highlight mode never dims sampled pixels
+      const orig = originalImageDataRef.current;
+      if ((mode === 'frozen' || mode === 'photo') && orig && orig.width === canvas.width && orig.height === canvas.height) {
+        const half = Math.floor(gridSize / 2);
+        const startX = Math.max(0, Math.min(orig.width - gridSize, Math.round(x) - half));
+        const startY = Math.max(0, Math.min(orig.height - gridSize, Math.round(y) - half));
+        const w = Math.max(1, Math.min(gridSize, orig.width - startX));
+        const h = Math.max(1, Math.min(gridSize, orig.height - startY));
+        let rSum = 0;
+        let gSum = 0;
+        let bSum = 0;
+        let count = 0;
+        for (let py = startY; py < startY + h; py++) {
+          for (let px = startX; px < startX + w; px++) {
+            const idx = (py * orig.width + px) * 4;
+            rSum += orig.data[idx];
+            gSum += orig.data[idx + 1];
+            bSum += orig.data[idx + 2];
+            count++;
+          }
+        }
+        rawR = Math.round(rSum / count);
+        rawG = Math.round(gSum / count);
+        rawB = Math.round(bSum / count);
+      } else {
+        [rawR, rawG, rawB] = sampleCanvasGrid(
+          ctx,
+          x,
+          y,
+          canvas.width,
+          canvas.height,
+          gridSize,
+          mode === 'live' && ledMode
+        );
+      }
+
       const r = Math.min(255, Math.round(rawR * whiteBalanceGain[0]));
       const g = Math.min(255, Math.round(rawG * whiteBalanceGain[1]));
       const b = Math.min(255, Math.round(rawB * whiteBalanceGain[2]));
@@ -112,9 +150,15 @@ export function Viewport({
       );
       lastReadingRef.current = reading;
       onReadingRef.current(reading);
+      if (commitToHistory) {
+        onCommitReadingRef.current?.(reading);
+      }
     },
-    [gridSize, whiteBalanceGain, dictionaryId]
+    [gridSize, whiteBalanceGain, dictionaryId, mode, ledMode]
   );
+
+  const sampleFromCanvasRef = useRef(sampleFromCanvas);
+  sampleFromCanvasRef.current = sampleFromCanvas;
 
   const startCamera = useCallback(async (overrideFacing?: 'environment' | 'user') => {
     stopCamera();
@@ -178,9 +222,10 @@ export function Viewport({
     originalImageDataRef.current = ctx.getImageData(0, 0, displayCanvas.width, displayCanvas.height);
     setHighlightOn(false);
     const centerPin = { xRatio: 0.5, yRatio: 0.5 };
+    imagePinRef.current = centerPin;
     setPin(centerPin);
-    sampleFromCanvas(displayCanvas, centerPin, false);
-  }, [mode, sampleFromCanvas]);
+    sampleFromCanvasRef.current(displayCanvas, centerPin, false, true);
+  }, [mode]);
 
   // Draw uploaded photo onto the display canvas
   useEffect(() => {
@@ -199,15 +244,24 @@ export function Viewport({
       originalImageDataRef.current = ctx.getImageData(0, 0, displayCanvas.width, displayCanvas.height);
       setHighlightOn(false);
       const centerPin = { xRatio: 0.5, yRatio: 0.5 };
+      imagePinRef.current = centerPin;
       setPin(centerPin);
-      sampleFromCanvas(displayCanvas, centerPin, false);
+      sampleFromCanvasRef.current(displayCanvas, centerPin, false, false);
     };
     img.onerror = () => {
       setErrorMessage('The selected image could not be loaded. Try another file.');
       onModeChange('error');
     };
     img.src = uploadedImageUrl;
-  }, [mode, uploadedImageUrl, onModeChange, sampleFromCanvas, stopCamera]);
+  }, [mode, uploadedImageUrl, onModeChange, stopCamera]);
+
+  // Re-sample the exact current pin when gridSize changes in frozen/photo mode without resetting pin position
+  useEffect(() => {
+    if (mode !== 'frozen' && mode !== 'photo') return;
+    const canvas = displayCanvasRef.current;
+    if (!canvas || !originalImageDataRef.current) return;
+    sampleFromCanvasRef.current(canvas, imagePinRef.current, false, false);
+  }, [gridSize, mode]);
 
   // Live 30+ fps sampling loop throttled to ~100ms for readable text updates
   useEffect(() => {
@@ -293,8 +347,9 @@ export function Viewport({
       xRatio: (offsetX + xRatio * drawW) / rect.width,
       yRatio: (offsetY + yRatio * drawH) / rect.height,
     };
+    imagePinRef.current = { xRatio, yRatio };
     setPin(nextPin);
-    sampleFromCanvas(canvas, { xRatio, yRatio }, false);
+    sampleFromCanvas(canvas, { xRatio, yRatio }, false, true);
   };
 
   // Apply or clear Spotlight Highlight on frozen/photo canvas
@@ -356,7 +411,7 @@ export function Viewport({
 
   return (
     <section
-      aria-label="Color sampling viewport"
+      aria-label={t.viewportAria}
       className="relative w-full aspect-[4/3] lg:aspect-[16/11] bg-[var(--bg-subtle)] border-2 border-[var(--border-control)] overflow-hidden select-none"
     >
       {/* Optical corner metering brackets */}
@@ -393,7 +448,7 @@ export function Viewport({
         onPointerDown={handleCanvasPointerDown}
         aria-label={
           mode === 'frozen' || mode === 'photo'
-            ? 'Sampled image. Tap or click anywhere to move the inspection pin.'
+            ? t.canvasTapAria
             : undefined
         }
         className={`w-full h-full object-contain bg-[#0E0E11] ${

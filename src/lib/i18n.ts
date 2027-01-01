@@ -180,6 +180,18 @@ export function toSimpleColorName(baseFamily: string, lang: AppLang): string {
   return SIMPLE_COLOR_BM[simpleEn] ?? simpleEn;
 }
 
+const DICT_LABELS_BM: Record<string, string> = {
+  everyday: 'Harian (Lalai)',
+  xkcd: 'XKCD Semula Jadi',
+  css: 'CSS / Web (X11)',
+  ral: 'RAL Klasik',
+};
+
+export function translateDictionaryLabel(id: string, fallback: string, lang: AppLang): string {
+  if (lang === 'en') return fallback;
+  return DICT_LABELS_BM[id] ?? fallback;
+}
+
 export function translateDescriptor(descriptor: string, lang: AppLang): string {
   if (lang === 'en') return descriptor;
   const parts = descriptor.split(',').map((s) => s.trim());
@@ -202,6 +214,13 @@ export const UI_COPY = {
     on: 'On',
     off: 'Off',
     advanced: 'Advanced (grid, calibrate, codes)',
+    advancedPhoto: 'Advanced (grid, codes)',
+    copyAction: 'Copy',
+    inputSourceAria: 'Input source',
+    viewportAria: 'Color sampling viewport',
+    canvasTapAria: 'Sampled image. Tap or click anywhere to move the inspection pin.',
+    primaryActionsAria: 'Primary color actions',
+    toggleLangAria: 'Toggle language between English and Bahasa Melayu',
     calibrateWhite: 'Calibrate White',
     calibrateHint: 'Point camera at white paper, then tap.',
     calibratedDone: 'White balance calibrated',
@@ -257,12 +276,12 @@ export const UI_COPY = {
     copyCss: 'Copy CSS',
     copied: 'Copied',
     versionLabel: 'Version',
-    whatsNewTitle: "What's New in v1.5.0",
+    whatsNewTitle: "What's New in v1.5.1",
     whatsNewItems: [
-      'Kid-friendly Kids Mode with 1-word color names & auto-speak on tap',
-      'Playful "Find This Color!" mini-game for kids, parents & teachers',
-      'Share to Warna Apa from Android screenshots & photo gallery',
-      'LED Halo Sampling Mode & smart lighting hints',
+      'Switching Color Dictionaries now keeps your tapped photo pin in place',
+      'Tapping colors on uploaded photos & frozen frames updates Recent Colors',
+      'Removed duplicate bottom Speak bar in Kids Mode on mobile',
+      'Translated pinned Compare shades, dictionary labels & screen-reader labels in BM',
     ],
     kidsMode: 'Kids Mode',
     exitKidsMode: 'Exit Kids',
@@ -281,7 +300,7 @@ export const UI_COPY = {
       },
       {
         title: '2. Readout, Dictionaries & Voice',
-        body: 'See the Base Color Family, Shade, and Hex. Switch the Names dropdown (Everyday, CSS, RAL, Pantone) anytime, and tap Speak to hear it aloud.',
+        body: 'See the Base Color Family, Shade, and Hex. Switch the Names dropdown (Everyday, XKCD, CSS, RAL) anytime, and tap Speak to hear it aloud.',
       },
       {
         title: '3. Compare & Shades',
@@ -320,6 +339,13 @@ export const UI_COPY = {
     on: 'Hidup',
     off: 'Mati',
     advanced: 'Lanjutan (grid, kalibrasi, kod)',
+    advancedPhoto: 'Lanjutan (grid, kod)',
+    copyAction: 'Salin',
+    inputSourceAria: 'Sumber input',
+    viewportAria: 'Paparan pensampelan warna',
+    canvasTapAria: 'Imej sampel. Tekan atau klik mana-mana bahagian untuk alih pin.',
+    primaryActionsAria: 'Tindakan warna utama',
+    toggleLangAria: 'Tukar bahasa antara Inggeris dan Bahasa Melayu',
     calibrateWhite: 'Kalibrasi Putih',
     calibrateHint: 'Halakan kamera ke kertas putih, kemudian tekan.',
     calibratedDone: 'Imbangan putih dikalibrasi',
@@ -375,12 +401,12 @@ export const UI_COPY = {
     copyCss: 'Salin CSS',
     copied: 'Disalin',
     versionLabel: 'Versi',
-    whatsNewTitle: 'Baharu dalam v1.5.0',
+    whatsNewTitle: 'Baharu dalam v1.5.1',
     whatsNewItems: [
-      'Mod Kanak-Kanak dengan nama warna 1 perkataan & sebut automatik',
-      'Permainan "Cari Warna Ini!" untuk kanak-kanak, ibu bapa & guru',
-      'Kongsi ke Warna Apa terus dari tangkapan skrin & galeri Android',
-      'Mod Pensampelan Halo LED & petunjuk cahaya',
+      'Menukar Kamus Warna kini mengekalkan kedudukan pin foto anda',
+      'Menekan warna pada foto & bingkai beku kini disimpan dalam Warna Terkini',
+      'Bar Sebut berganda di bahagian bawah Mod Kanak-Kanak telah dibuang',
+      'Terjemahan BM lengkap untuk tona Banding, label kamus & pembaca skrin',
     ],
     kidsMode: 'Mod Kanak-Kanak',
     exitKidsMode: 'Keluar',
@@ -399,7 +425,7 @@ export const UI_COPY = {
       },
       {
         title: '2. Bacaan, Kamus & Suara',
-        body: 'Lihat Keluarga Warna Asas, Tona, dan Hex. Tukar Kamus Warna (Everyday, CSS, RAL, Pantone) bila-bila masa, dan tekan Sebut untuk mendengarnya.',
+        body: 'Lihat Keluarga Warna Asas, Tona, dan Hex. Tukar Kamus Warna (Everyday, XKCD, CSS, RAL) bila-bila masa, dan tekan Sebut untuk mendengarnya.',
       },
       {
         title: '3. Banding & Tona',
