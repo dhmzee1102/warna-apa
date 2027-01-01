@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ColorSearchStage } from './components/ColorSearchStage';
 import { CompareCard } from './components/CompareCard';
 import { KidsPanel } from './components/KidsPanel';
 import { ReadoutCard } from './components/ReadoutCard';
@@ -9,6 +10,7 @@ import {
   CameraIcon,
   PauseIcon,
   PlayIcon,
+  SearchIcon,
   SunMoonIcon,
   UploadImageIcon,
 } from './components/Icons';
@@ -23,7 +25,7 @@ import {
   type AppLang,
 } from './lib/i18n';
 
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -153,6 +155,13 @@ export function App() {
       setMode('live');
     }
   }, [mode, reading]);
+
+  const handleStartCamera = useCallback(() => {
+    if (mode === 'search') {
+      setMode('initial');
+    }
+    setCameraTrigger((n) => n + 1);
+  }, [mode]);
 
   const handleRequestUpload = useCallback(() => {
     fileInputRef.current?.click();
@@ -446,57 +455,91 @@ export function App() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 flex flex-col gap-3">
             {/* Desktop mode switcher (moved to bottom thumb bar on mobile) */}
-            <div role="tablist" aria-label={t.inputSourceAria} className="hidden lg:grid grid-cols-2 gap-2">
+            <div role="tablist" aria-label={t.inputSourceAria} className="hidden lg:grid grid-cols-3 gap-2">
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'live' || mode === 'frozen' || mode === 'loading'}
-                onClick={() => setCameraTrigger((n) => n + 1)}
-                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 ${
+                onClick={handleStartCamera}
+                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 inline-flex items-center justify-center gap-2 ${
                   mode === 'live' || mode === 'frozen' || mode === 'loading'
                     ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
                     : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
                 }`}
               >
-                {t.cameraTab}
+                <CameraIcon className="w-4 h-4" />
+                <span>{t.cameraTab}</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'photo'}
                 onClick={handleRequestUpload}
-                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 ${
+                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 inline-flex items-center justify-center gap-2 ${
                   mode === 'photo'
                     ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
                     : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
                 }`}
               >
-                {t.uploadTab}
+                <UploadImageIcon className="w-4 h-4" />
+                <span>{t.uploadTab}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'search'}
+                onClick={() => setMode('search')}
+                className={`min-h-[44px] px-4 py-2 text-sm font-bold border-2 inline-flex items-center justify-center gap-2 ${
+                  mode === 'search'
+                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                <SearchIcon className="w-4 h-4" />
+                <span>{t.searchTab}</span>
               </button>
             </div>
 
-            <Viewport
-              mode={mode}
-              lang={lang}
-              gridSize={gridSize}
-              dictionaryId={dictionaryId}
-              whiteBalanceGain={whiteBalanceGain}
-              cameraTrigger={cameraTrigger}
-              onModeChange={setMode}
-              onReading={(r) => {
-                setReading(r);
-                if (mode === 'photo' || mode === 'frozen') {
+            {mode === 'search' ? (
+              <ColorSearchStage
+                lang={lang}
+                dictionaryId={dictionaryId}
+                activeReading={reading}
+                onSelectColor={(r, commitHistory) => {
+                  setReading(r);
                   setLockedColor(r);
-                  if (kidsMode) {
-                    speakText(toSimpleColorName(r.baseFamily, lang));
+                  if (commitHistory) {
+                    addToHistory(r);
+                    if (kidsMode) {
+                      speakText(toSimpleColorName(r.baseFamily, lang));
+                    }
                   }
-                }
-              }}
-              onCommitReading={addToHistory}
-              onRequestUpload={handleRequestUpload}
-              uploadedImageUrl={uploadedImageUrl}
-              uploadedFileName={uploadedFileName}
-            />
+                }}
+              />
+            ) : (
+              <Viewport
+                mode={mode}
+                lang={lang}
+                gridSize={gridSize}
+                dictionaryId={dictionaryId}
+                whiteBalanceGain={whiteBalanceGain}
+                cameraTrigger={cameraTrigger}
+                onModeChange={setMode}
+                onReading={(r) => {
+                  setReading(r);
+                  if (mode === 'photo' || mode === 'frozen') {
+                    setLockedColor(r);
+                    if (kidsMode) {
+                      speakText(toSimpleColorName(r.baseFamily, lang));
+                    }
+                  }
+                }}
+                onCommitReading={addToHistory}
+                onRequestUpload={handleRequestUpload}
+                uploadedImageUrl={uploadedImageUrl}
+                uploadedFileName={uploadedFileName}
+              />
+            )}
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-4">
@@ -735,21 +778,21 @@ export function App() {
         aria-label={t.primaryActionsAria}
         className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
       >
-        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
+        <div className="max-w-lg mx-auto grid grid-cols-3 gap-2">
           {canFreeze ? (
             <button
               type="button"
               onClick={handleToggleFreeze}
-              className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] border-2 border-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
+              className="min-h-[48px] px-2 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] border-2 border-[var(--ink-primary)] font-bold text-xs inline-flex items-center justify-center gap-1.5"
             >
               {mode === 'frozen' ? (
                 <>
-                  <PlayIcon className="w-4 h-4" />
+                  <PlayIcon className="w-4 h-4 shrink-0" />
                   <span>{t.resume}</span>
                 </>
               ) : (
                 <>
-                  <PauseIcon className="w-4 h-4" />
+                  <PauseIcon className="w-4 h-4 shrink-0" />
                   <span>{t.freeze}</span>
                 </>
               )}
@@ -758,13 +801,13 @@ export function App() {
             <button
               type="button"
               onClick={() => setCameraTrigger((n) => n + 1)}
-              className={`min-h-[48px] px-3 py-2 border-2 font-bold text-sm inline-flex items-center justify-center gap-1.5 ${
+              className={`min-h-[48px] px-2 py-2 border-2 font-bold text-xs inline-flex items-center justify-center gap-1.5 ${
                 mode === 'loading'
                   ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
                   : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
               }`}
             >
-              <CameraIcon className="w-4 h-4" />
+              <CameraIcon className="w-4 h-4 shrink-0" />
               <span>{t.cameraTab}</span>
             </button>
           )}
@@ -772,14 +815,27 @@ export function App() {
           <button
             type="button"
             onClick={handleRequestUpload}
-            className={`min-h-[48px] px-3 py-2 border-2 font-bold text-sm inline-flex items-center justify-center gap-1.5 ${
+            className={`min-h-[48px] px-2 py-2 border-2 font-bold text-xs inline-flex items-center justify-center gap-1.5 ${
               mode === 'photo'
                 ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
                 : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
             }`}
           >
-            <UploadImageIcon className="w-4 h-4" />
-            <span>{t.uploadTab}</span>
+            <UploadImageIcon className="w-4 h-4 shrink-0" />
+            <span>{t.uploadShortTab}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode('search')}
+            className={`min-h-[48px] px-2 py-2 border-2 font-bold text-xs inline-flex items-center justify-center gap-1.5 ${
+              mode === 'search'
+                ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+            }`}
+          >
+            <SearchIcon className="w-4 h-4 shrink-0" />
+            <span>{t.searchTab}</span>
           </button>
         </div>
       </nav>

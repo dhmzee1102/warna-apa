@@ -2,6 +2,10 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.6.0] - 2027-01-01
+- Added **Search (`Cari`)** mode tab (desktop top bar + mobile bottom thumb bar) to type any HEX, RGB, HSL, or English/Bahasa Melayu color name and immediately preview, identify, speak, compare, and generate shades
+- Added 6 quick-pick color examples, live matching chips across all 4 dictionaries (`Everyday`, `XKCD`, `CSS`, `RAL`) + BM names, and a clear no-match helper message
+
 ## [1.5.2] - 2027-01-01
 - Moved **Camera / Freeze** and **Upload Photo** into the thumb-friendly sticky bottom bar on mobile screens
 - Placed the **Speak** button directly inside the Readout card for immediate one-tap voice readout without duplicating controls

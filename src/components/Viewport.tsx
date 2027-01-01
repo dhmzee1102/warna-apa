@@ -15,6 +15,7 @@ export type ViewportMode =
   | 'live'
   | 'frozen'
   | 'photo'
+  | 'search'
   | 'error';
 
 interface PinPoint {
@@ -308,6 +309,12 @@ export function Viewport({
       startCamera();
     }
   }, [cameraTrigger, startCamera]);
+
+  useEffect(() => {
+    if (mode === 'search') {
+      stopCamera();
+    }
+  }, [mode, stopCamera]);
 
   useEffect(() => {
     return () => stopCamera();
