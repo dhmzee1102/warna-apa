@@ -208,7 +208,8 @@ export const UI_COPY = {
     baseFamily: 'Base Color Family',
     shadeLabel: 'Shade',
     waitingTitle: 'Waiting for sample',
-    waitingBody: 'Choose Camera or Upload Photo above to identify a color.',
+    waitingBody: 'Choose Camera or Upload Photo to identify a color.',
+    tapToCopy: 'Tap to copy',
     samplingGrid: 'Sampling Grid',
     autoSpeak: 'Auto-Speak on Change',
     on: 'On',
@@ -251,7 +252,7 @@ export const UI_COPY = {
     welcomeBody:
       'Identify everyday colors in plain language with zero guesswork. Point your camera, upload a photo, or pick any color on screen and hear it spoken aloud.',
     welcomeCta: 'Start Using Warna Apa',
-    viewportInitialTitle: 'Choose Camera or Upload Photo above',
+    viewportInitialTitle: 'Choose Camera or Upload Photo',
     viewportInitialBody:
       'All video frames and photos stay on your device. Nothing is uploaded to a server.',
     viewportLoadingTitle: 'Starting rear camera...',
@@ -276,12 +277,12 @@ export const UI_COPY = {
     copyCss: 'Copy CSS',
     copied: 'Copied',
     versionLabel: 'Version',
-    whatsNewTitle: "What's New in v1.5.1",
+    whatsNewTitle: "What's New in v1.5.2",
     whatsNewItems: [
-      'Switching Color Dictionaries now keeps your tapped photo pin in place',
-      'Tapping colors on uploaded photos & frozen frames updates Recent Colors',
-      'Removed duplicate bottom Speak bar in Kids Mode on mobile',
-      'Translated pinned Compare shades, dictionary labels & screen-reader labels in BM',
+      'Moved Camera & Upload Photo to the thumb-friendly bottom bar on mobile',
+      'Tap the color swatch or HEX code in Readout to copy it immediately',
+      'Placed the Speak button directly inside the Readout card for one-tap access',
+      'Fixed photo pin reset, Recent Colors on photo tap & BM Compare translations',
     ],
     kidsMode: 'Kids Mode',
     exitKidsMode: 'Exit Kids',
@@ -296,7 +297,7 @@ export const UI_COPY = {
     tutorialSteps: [
       {
         title: '1. Camera or Upload Photo',
-        body: 'Choose Camera at the top to scan live (with Flash and Flip), or Upload Photo and tap anywhere on the image to sample a color.',
+        body: 'Tap Camera to scan live (with Flash and Flip), or Upload Photo and tap anywhere on the image to sample a color.',
       },
       {
         title: '2. Readout, Dictionaries & Voice',
@@ -333,7 +334,8 @@ export const UI_COPY = {
     baseFamily: 'Keluarga Warna Asas',
     shadeLabel: 'Tona',
     waitingTitle: 'Menunggu sampel',
-    waitingBody: 'Pilih Kamera atau Muat Naik Foto di atas untuk mengenal pasti warna.',
+    waitingBody: 'Pilih Kamera atau Muat Naik Foto untuk mengenal pasti warna.',
+    tapToCopy: 'Tekan salin',
     samplingGrid: 'Grid Pensampelan',
     autoSpeak: 'Sebut Automatik Bila Berubah',
     on: 'Hidup',
@@ -376,7 +378,7 @@ export const UI_COPY = {
     welcomeBody:
       'Kenal pasti warna harian dengan bahasa yang mudah dan jelas. Halakan kamera anda, muat naik foto, atau pilih mana-mana warna di skrin untuk mendengarnya disebut.',
     welcomeCta: 'Mula Gunakan Warna Apa',
-    viewportInitialTitle: 'Pilih Kamera atau Muat Naik Foto di atas',
+    viewportInitialTitle: 'Pilih Kamera atau Muat Naik Foto',
     viewportInitialBody:
       'Semua bingkai video dan foto kekal di peranti anda. Tiada apa yang dimuat naik ke pelayan.',
     viewportLoadingTitle: 'Memulakan kamera belakang...',
@@ -401,12 +403,12 @@ export const UI_COPY = {
     copyCss: 'Salin CSS',
     copied: 'Disalin',
     versionLabel: 'Versi',
-    whatsNewTitle: 'Baharu dalam v1.5.1',
+    whatsNewTitle: 'Baharu dalam v1.5.2',
     whatsNewItems: [
-      'Menukar Kamus Warna kini mengekalkan kedudukan pin foto anda',
-      'Menekan warna pada foto & bingkai beku kini disimpan dalam Warna Terkini',
-      'Bar Sebut berganda di bahagian bawah Mod Kanak-Kanak telah dibuang',
-      'Terjemahan BM lengkap untuk tona Banding, label kamus & pembaca skrin',
+      'Kamera & Muat Naik Foto kini di bar bawah mudah dicapai ibu jari pada telefon',
+      'Tekan petak warna atau kod HEX pada kad Bacaan untuk salin terus',
+      'Butang Sebut diletakkan terus di dalam kad Bacaan untuk akses pantas',
+      'Baiki pin foto, Warna Terkini untuk foto & terjemahan BM lengkap',
     ],
     kidsMode: 'Mod Kanak-Kanak',
     exitKidsMode: 'Keluar',
@@ -421,7 +423,7 @@ export const UI_COPY = {
     tutorialSteps: [
       {
         title: '1. Kamera atau Muat Naik Foto',
-        body: 'Pilih Kamera di atas untuk imbas secara langsung (dengan Lampu dan Pusing), atau Muat Naik Foto dan tekan mana-mana bahagian gambar untuk sampel.',
+        body: 'Tekan Kamera untuk imbas secara langsung (dengan Lampu dan Pusing), atau Muat Naik Foto dan tekan mana-mana bahagian gambar untuk sampel.',
       },
       {
         title: '2. Bacaan, Kamus & Suara',

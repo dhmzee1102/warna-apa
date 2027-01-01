@@ -2,6 +2,11 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.5.2] - 2027-01-01
+- Moved **Camera / Freeze** and **Upload Photo** into the thumb-friendly sticky bottom bar on mobile screens
+- Placed the **Speak** button directly inside the Readout card for immediate one-tap voice readout without duplicating controls
+- Made the sampled color swatch and `#HEX` code inside the Readout card clickable for instant 1-tap HEX copy with `Copied` confirmation
+
 ## [1.5.1] - 2027-01-01
 - Fixed Color Dictionary and Sampling Grid switching so tapped photo/frozen pins stay in place instead of resetting to center
 - Fixed Highlight mode sampling so tapping a dimmed region reads the true original pixel color

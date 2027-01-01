@@ -6,10 +6,11 @@ import { ShadesCard } from './components/ShadesCard';
 import { TutorialModal } from './components/TutorialModal';
 import { Viewport, type ViewportMode } from './components/Viewport';
 import {
+  CameraIcon,
   PauseIcon,
   PlayIcon,
-  SpeakerIcon,
   SunMoonIcon,
+  UploadImageIcon,
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
@@ -22,7 +23,7 @@ import {
   type AppLang,
 } from './lib/i18n';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -441,15 +442,11 @@ export function App() {
       </header>
 
       {/* Main bench */}
-      <main
-        className={`flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 ${
-          !kidsMode || canFreeze ? 'pb-24 lg:pb-6' : 'pb-6'
-        }`}
-      >
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 lg:py-6 pb-24 lg:pb-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 flex flex-col gap-3">
-            {/* Easy mode switcher: Camera vs Upload Photo */}
-            <div role="tablist" aria-label={t.inputSourceAria} className="grid grid-cols-2 gap-2">
+            {/* Desktop mode switcher (moved to bottom thumb bar on mobile) */}
+            <div role="tablist" aria-label={t.inputSourceAria} className="hidden lg:grid grid-cols-2 gap-2">
               <button
                 type="button"
                 role="tab"
@@ -511,6 +508,7 @@ export function App() {
               reading={reading}
               lang={lang}
               isLiveCamera={mode === 'live'}
+              onSpeak={handleSpeakNow}
               toolbar={
                 <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-subtle)]">
                   <label
@@ -557,13 +555,13 @@ export function App() {
               }
             />
 
-            {/* Desktop primary actions */}
-            <div className={`hidden lg:grid gap-3 ${canFreeze ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              {canFreeze && (
+            {/* Desktop Freeze/Resume control when camera is active (Speak lives inside ReadoutCard) */}
+            {canFreeze && (
+              <div className="hidden lg:block">
                 <button
                   type="button"
                   onClick={handleToggleFreeze}
-                  className="min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)]"
+                  className="w-full min-h-[48px] px-4 py-3 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)]"
                 >
                   {mode === 'frozen' ? (
                     <>
@@ -577,18 +575,8 @@ export function App() {
                     </>
                   )}
                 </button>
-              )}
-
-              <button
-                type="button"
-                disabled={!reading}
-                onClick={handleSpeakNow}
-                className="min-h-[48px] px-4 py-3 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-40"
-              >
-                <SpeakerIcon className="w-4 h-4" />
-                {t.speak}
-              </button>
-            </div>
+              </div>
+            )}
 
             {/* Labeled Recent Colors */}
             {history.length > 0 && (
@@ -742,51 +730,59 @@ export function App() {
         </div>
       </main>
 
-      {/* Mobile thumb-friendly bottom action bar (hidden in Kids Mode unless camera can freeze) */}
-      {(!kidsMode || canFreeze) && (
-        <nav
-          aria-label={t.primaryActionsAria}
-          className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
-        >
-          <div
-            className={`max-w-lg mx-auto grid gap-2 ${
-              canFreeze && !kidsMode ? 'grid-cols-2' : 'grid-cols-1'
+      {/* Mobile thumb-friendly bottom mode & capture bar */}
+      <nav
+        aria-label={t.primaryActionsAria}
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-[var(--bg-surface)] border-t-2 border-[var(--border-control)] px-3 py-2 z-30"
+      >
+        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
+          {canFreeze ? (
+            <button
+              type="button"
+              onClick={handleToggleFreeze}
+              className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] border-2 border-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
+            >
+              {mode === 'frozen' ? (
+                <>
+                  <PlayIcon className="w-4 h-4" />
+                  <span>{t.resume}</span>
+                </>
+              ) : (
+                <>
+                  <PauseIcon className="w-4 h-4" />
+                  <span>{t.freeze}</span>
+                </>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCameraTrigger((n) => n + 1)}
+              className={`min-h-[48px] px-3 py-2 border-2 font-bold text-sm inline-flex items-center justify-center gap-1.5 ${
+                mode === 'loading'
+                  ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                  : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
+              }`}
+            >
+              <CameraIcon className="w-4 h-4" />
+              <span>{t.cameraTab}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleRequestUpload}
+            className={`min-h-[48px] px-3 py-2 border-2 font-bold text-sm inline-flex items-center justify-center gap-1.5 ${
+              mode === 'photo'
+                ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)] hover:bg-[var(--bg-subtle)]'
             }`}
           >
-            {canFreeze && (
-              <button
-                type="button"
-                onClick={handleToggleFreeze}
-                className="min-h-[48px] px-3 py-2 border-2 border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--ink-primary)] font-bold text-sm inline-flex items-center justify-center gap-1.5"
-              >
-                {mode === 'frozen' ? (
-                  <>
-                    <PlayIcon className="w-4 h-4" />
-                    {t.resume}
-                  </>
-                ) : (
-                  <>
-                    <PauseIcon className="w-4 h-4" />
-                    {t.freeze}
-                  </>
-                )}
-              </button>
-            )}
-
-            {!kidsMode && (
-              <button
-                type="button"
-                disabled={!reading}
-                onClick={handleSpeakNow}
-                className="min-h-[48px] px-3 py-2 bg-[var(--ink-primary)] text-[var(--bg-surface)] font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
-              >
-                <SpeakerIcon className="w-4 h-4" />
-                {t.speak}
-              </button>
-            )}
-          </div>
-        </nav>
-      )}
+            <UploadImageIcon className="w-4 h-4" />
+            <span>{t.uploadTab}</span>
+          </button>
+        </div>
+      </nav>
 
       <input
         ref={fileInputRef}
