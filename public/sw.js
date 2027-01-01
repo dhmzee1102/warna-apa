@@ -1,4 +1,5 @@
-const CACHE_NAME = 'warna-apa-v2';
+const CACHE_NAME = 'warna-apa-v3';
+const SHARED_CACHE = 'warna-apa-shared';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.png', './app-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,6 +19,26 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.pathname.endsWith('/share-target')) {
+    event.respondWith(
+      (async () => {
+        try {
+          const formData = await event.request.formData();
+          const file = formData.get('image');
+          if (file && file instanceof File) {
+            const cache = await caches.open(SHARED_CACHE);
+            await cache.put('./shared-image', new Response(file, { headers: { 'Content-Type': file.type || 'image/png' } }));
+          }
+        } catch {
+          // Ignore malformed share payloads
+        }
+        return Response.redirect('./?shared=1', 303);
+      })()
+    );
+    return;
+  }
+
   if (event.request.method !== 'GET') return;
 
   const isNavigation =

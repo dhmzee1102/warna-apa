@@ -14,7 +14,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, translateShade, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -200,6 +200,29 @@ export function App() {
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  // Load image shared via Android Web Share Target (?shared=1)
+  useEffect(() => {
+    if (!window.location.search.includes('shared=1') || !('caches' in window)) return;
+    (async () => {
+      try {
+        const cache = await caches.open('warna-apa-shared');
+        const res = await cache.match('./shared-image');
+        if (res) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          setUploadedImageUrl(url);
+          setUploadedFileName('Shared Photo');
+          setMode('photo');
+          await cache.delete('./shared-image');
+        }
+      } catch {
+        // Ignore cache read errors
+      } finally {
+        window.history.replaceState({}, '', './');
+      }
+    })();
   }, []);
 
   const handleInstallApp = useCallback(async () => {

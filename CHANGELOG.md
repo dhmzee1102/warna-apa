@@ -2,6 +2,9 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.4.3] - 2027-01-01
+- Added Web Share Target (`share_target`) so Android users can tap **Share -> Warna Apa** from any screenshot or photo
+
 ## [1.4.2] - 2027-01-01
 - Smart low-light & warm-lighting hints in live camera mode to guide Flash and White Balance use
 
