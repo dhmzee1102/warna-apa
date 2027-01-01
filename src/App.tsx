@@ -14,7 +14,7 @@ import { identifyColor, type ColorReading, type SampleGridSize } from './lib/col
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
 import { translateFamily, translateShade, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -418,6 +418,7 @@ export function App() {
             <ReadoutCard
               reading={reading}
               lang={lang}
+              isLiveCamera={mode === 'live'}
               toolbar={
                 <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-subtle)]">
                   <label

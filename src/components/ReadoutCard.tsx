@@ -5,10 +5,11 @@ import { translateDescriptor, translateFamily, translateShade, UI_COPY, type App
 interface ReadoutCardProps {
   reading: ColorReading | null;
   lang: AppLang;
+  isLiveCamera?: boolean;
   toolbar?: ReactNode;
 }
 
-export function ReadoutCard({ reading, lang, toolbar }: ReadoutCardProps) {
+export function ReadoutCard({ reading, lang, isLiveCamera = false, toolbar }: ReadoutCardProps) {
   const t = UI_COPY[lang];
   if (!reading) {
     return (
@@ -70,6 +71,17 @@ export function ReadoutCard({ reading, lang, toolbar }: ReadoutCardProps) {
           </span>
         </div>
       </div>
+
+      {isLiveCamera && reading.lab.l < 15 && (
+        <p className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] text-xs font-bold text-[var(--ink-secondary)]">
+          {t.lowLightHint}
+        </p>
+      )}
+      {isLiveCamera && reading.lab.l > 70 && reading.lab.b > 28 && (
+        <p className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] text-xs font-bold text-[var(--ink-secondary)]">
+          {t.warmLightHint}
+        </p>
+      )}
     </section>
   );
 }

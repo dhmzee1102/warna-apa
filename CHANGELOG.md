@@ -2,6 +2,9 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.4.2] - 2027-01-01
+- Smart low-light & warm-lighting hints in live camera mode to guide Flash and White Balance use
+
 ## [1.4.1] - 2027-01-01
 - LED Halo Sampling Mode (`LED` toggle in live camera) for tiny bright router/charger indicator lights
 
