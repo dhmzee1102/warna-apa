@@ -2,6 +2,9 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.4.1] - 2027-01-01
+- LED Halo Sampling Mode (`LED` toggle in live camera) for tiny bright router/charger indicator lights
+
 ## [1.4.0] - 2027-01-01
 - Highlight Similar Colors (Spotlight) on frozen frames & uploaded photos
 - Bahasa Melayu translations for everyday Tier-2 shades (display & voice)

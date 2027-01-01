@@ -64,6 +64,7 @@ export function Viewport({
   const [torchOn, setTorchOn] = useState<boolean>(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [highlightOn, setHighlightOn] = useState<boolean>(false);
+  const [ledMode, setLedMode] = useState<boolean>(false);
   const originalImageDataRef = useRef<ImageData | null>(null);
 
   const stopCamera = useCallback(() => {
@@ -95,7 +96,8 @@ export function Viewport({
         y,
         canvas.width,
         canvas.height,
-        gridSize
+        gridSize,
+        mode === 'live' && ledMode
       );
       const r = Math.min(255, Math.round(rawR * whiteBalanceGain[0]));
       const g = Math.min(255, Math.round(rawG * whiteBalanceGain[1]));
@@ -448,6 +450,18 @@ export function Viewport({
                   {torchOn ? t.flashOn : t.flashOff}
                 </button>
               )}
+              <button
+                type="button"
+                aria-pressed={ledMode}
+                onClick={() => setLedMode((prev) => !prev)}
+                className={`min-h-[36px] px-3 py-1 text-xs font-bold border-2 ${
+                  ledMode
+                    ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+                }`}
+              >
+                {ledMode ? t.ledModeOn : t.ledMode}
+              </button>
               <button
                 type="button"
                 onClick={handleFlipCamera}

@@ -241,31 +241,55 @@ export function sampleCanvasGrid(
   centerY: number,
   canvasWidth: number,
   canvasHeight: number,
-  gridSize: SampleGridSize
+  gridSize: SampleGridSize,
+  ledHaloMode = false
 ): [number, number, number] {
-  const half = Math.floor(gridSize / 2);
-  const startX = Math.max(0, Math.min(canvasWidth - gridSize, Math.round(centerX) - half));
-  const startY = Math.max(0, Math.min(canvasHeight - gridSize, Math.round(centerY) - half));
-  const width = Math.max(1, Math.min(gridSize, canvasWidth - startX));
-  const height = Math.max(1, Math.min(gridSize, canvasHeight - startY));
+  const effectiveSize = ledHaloMode ? 15 : gridSize;
+  const half = Math.floor(effectiveSize / 2);
+  const startX = Math.max(0, Math.min(canvasWidth - effectiveSize, Math.round(centerX) - half));
+  const startY = Math.max(0, Math.min(canvasHeight - effectiveSize, Math.round(centerY) - half));
+  const width = Math.max(1, Math.min(effectiveSize, canvasWidth - startX));
+  const height = Math.max(1, Math.min(effectiveSize, canvasHeight - startY));
 
   const imageData = ctx.getImageData(startX, startY, width, height);
   const data = imageData.data;
-  const pixelCount = width * height;
 
   let rSum = 0;
   let gSum = 0;
   let bSum = 0;
+  let count = 0;
 
   for (let i = 0; i < data.length; i += 4) {
-    rSum += data[i];
-    gSum += data[i + 1];
-    bSum += data[i + 2];
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    // In LED Halo mode, skip overexposed white-clipped core pixels
+    if (ledHaloMode && r > 238 && g > 238 && b > 238) {
+      continue;
+    }
+    rSum += r;
+    gSum += g;
+    bSum += b;
+    count++;
+  }
+
+  if (count === 0) {
+    const fallbackCount = width * height;
+    for (let i = 0; i < data.length; i += 4) {
+      rSum += data[i];
+      gSum += data[i + 1];
+      bSum += data[i + 2];
+    }
+    return [
+      Math.round(rSum / fallbackCount),
+      Math.round(gSum / fallbackCount),
+      Math.round(bSum / fallbackCount),
+    ];
   }
 
   return [
-    Math.round(rSum / pixelCount),
-    Math.round(gSum / pixelCount),
-    Math.round(bSum / pixelCount),
+    Math.round(rSum / count),
+    Math.round(gSum / count),
+    Math.round(bSum / count),
   ];
 }
