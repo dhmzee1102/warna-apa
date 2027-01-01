@@ -2,6 +2,12 @@
 
 All notable changes to **Warna Apa** are documented in this file.
 
+## [1.4.0] - 2027-01-01
+- Highlight Similar Colors (Spotlight) on frozen frames & uploaded photos
+- Bahasa Melayu translations for everyday Tier-2 shades (display & voice)
+- Synced dictionaries (`Everyday`, `XKCD Natural`, `CSS / Web`, `RAL Classic`) across Web App & Extension (`v1.2.1`)
+- Removed duplicate `deltaE2000` dead code in `colorEngine.ts`
+
 ## [1.3.3] - 2026-12-31
 - 4-step interactive Tutorial for first-time users (replayable from the menu)
 - Instant color re-match when switching Color Dictionaries

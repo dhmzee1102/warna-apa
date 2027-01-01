@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ColorReading } from '../lib/colorEngine';
-import { translateDescriptor, translateFamily, UI_COPY, type AppLang } from '../lib/i18n';
+import { translateDescriptor, translateFamily, translateShade, UI_COPY, type AppLang } from '../lib/i18n';
 
 interface ReadoutCardProps {
   reading: ColorReading | null;
@@ -31,6 +31,7 @@ export function ReadoutCard({ reading, lang, toolbar }: ReadoutCardProps) {
   }
 
   const displayFamily = translateFamily(reading.baseFamily, lang);
+  const displayShade = translateShade(reading.shade, lang);
   const displayDescriptor = translateDescriptor(reading.descriptor, lang);
 
   return (
@@ -49,7 +50,7 @@ export function ReadoutCard({ reading, lang, toolbar }: ReadoutCardProps) {
             {displayFamily}
           </h2>
           <p className="text-lg font-bold text-[var(--ink-secondary)] mt-1">
-            {t.shadeLabel}: <span className="text-[var(--ink-primary)]">{reading.shade}</span>
+            {t.shadeLabel}: <span className="text-[var(--ink-primary)]">{displayShade}</span>
           </p>
           <p className="text-sm text-[var(--ink-secondary)] mt-1">
             {displayDescriptor}

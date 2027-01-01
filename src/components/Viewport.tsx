@@ -63,6 +63,8 @@ export function Viewport({
   const [torchSupported, setTorchSupported] = useState<boolean>(false);
   const [torchOn, setTorchOn] = useState<boolean>(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [highlightOn, setHighlightOn] = useState<boolean>(false);
+  const originalImageDataRef = useRef<ImageData | null>(null);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -171,6 +173,8 @@ export function Viewport({
     const ctx = displayCanvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, displayCanvas.width, displayCanvas.height);
+    originalImageDataRef.current = ctx.getImageData(0, 0, displayCanvas.width, displayCanvas.height);
+    setHighlightOn(false);
     const centerPin = { xRatio: 0.5, yRatio: 0.5 };
     setPin(centerPin);
     sampleFromCanvas(displayCanvas, centerPin, false);
@@ -190,6 +194,8 @@ export function Viewport({
       const ctx = displayCanvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
       ctx.drawImage(img, 0, 0, displayCanvas.width, displayCanvas.height);
+      originalImageDataRef.current = ctx.getImageData(0, 0, displayCanvas.width, displayCanvas.height);
+      setHighlightOn(false);
       const centerPin = { xRatio: 0.5, yRatio: 0.5 };
       setPin(centerPin);
       sampleFromCanvas(displayCanvas, centerPin, false);
@@ -288,6 +294,39 @@ export function Viewport({
     setPin(nextPin);
     sampleFromCanvas(canvas, { xRatio, yRatio }, false);
   };
+
+  // Apply or clear Spotlight Highlight on frozen/photo canvas
+  useEffect(() => {
+    if (mode !== 'frozen' && mode !== 'photo') return;
+    const canvas = displayCanvasRef.current;
+    const orig = originalImageDataRef.current;
+    if (!canvas || !orig) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    if (!highlightOn || !lastReadingRef.current) {
+      ctx.putImageData(orig, 0, 0);
+      return;
+    }
+
+    const [tr, tg, tb] = lastReadingRef.current.rgb;
+    const out = new ImageData(new Uint8ClampedArray(orig.data), orig.width, orig.height);
+    const d = out.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const dr = d[i] - tr;
+      const dg = d[i + 1] - tg;
+      const db = d[i + 2] - tb;
+      // Weighted perceptual RGB distance threshold
+      const dist = Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db);
+      if (dist > 95) {
+        const gray = Math.round((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * 0.45);
+        d[i] = gray;
+        d[i + 1] = gray;
+        d[i + 2] = gray;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }, [highlightOn, mode, pin]);
 
   const toggleTorch = useCallback(async () => {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -417,6 +456,21 @@ export function Viewport({
                 {t.flipCamera}
               </button>
             </div>
+          )}
+
+          {(mode === 'frozen' || mode === 'photo') && (
+            <button
+              type="button"
+              aria-pressed={highlightOn}
+              onClick={() => setHighlightOn((prev) => !prev)}
+              className={`pointer-events-auto min-h-[36px] px-3 py-1 text-xs font-bold border-2 ${
+                highlightOn
+                  ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-[var(--ink-primary)]'
+                  : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-control)]'
+              }`}
+            >
+              {highlightOn ? t.highlightOn : t.highlight}
+            </button>
           )}
         </div>
       )}

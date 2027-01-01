@@ -12,9 +12,9 @@ import {
 } from './components/Icons';
 import { identifyColor, type ColorReading, type SampleGridSize } from './lib/colorEngine';
 import { COLOR_DICTIONARIES, type ColorDictionaryId } from './lib/colorDictionary';
-import { translateFamily, UI_COPY, type AppLang } from './lib/i18n';
+import { translateFamily, translateShade, UI_COPY, type AppLang } from './lib/i18n';
 
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.4.0';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -119,7 +119,7 @@ export function App() {
   const formatSpoken = useCallback(
     (r: ColorReading) =>
       lang === 'bm'
-        ? `${translateFamily(r.baseFamily, 'bm')}, tona ${r.shade}.`
+        ? `${translateFamily(r.baseFamily, 'bm')}, tona ${translateShade(r.shade, 'bm')}.`
         : r.spokenSummary,
     [lang]
   );

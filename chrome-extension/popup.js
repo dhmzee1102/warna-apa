@@ -130,18 +130,18 @@ const EXTRA_DICTS = {
     ['RAL 9010 Pure White', 'White', '#FFFFFF'],
     ['RAL 9005 Jet Black', 'Black', '#0A0A0A'],
   ],
-  pantone: [
-    ['Classic Blue', 'Blue', '#0F4C81'],
-    ['Living Coral', 'Orange', '#FF6F61'],
-    ['Ultra Violet', 'Purple', '#5F4B8B'],
-    ['Greenery', 'Bright Green', '#88B04B'],
-    ['Rose Quartz', 'Light Pink', '#F7CAC9'],
-    ['Serenity', 'Light Blue', '#92A8D1'],
-    ['Marsala', 'Dark Red', '#964F4C'],
-    ['Emerald', 'Green', '#009B77'],
-    ['Tangerine Tango', 'Bright Orange', '#DD4124'],
-    ['Peach Fuzz', 'Light Orange', '#FFBE98'],
-    ['Mocha Mousse', 'Brown', '#A47864'],
+  xkcd: [
+    ['Seafoam Green', 'Light Green', '#7AF9AB'],
+    ['Burnt Orange', 'Dark Orange', '#C04E01'],
+    ['Cobalt', 'Blue', '#1E488F'],
+    ['Eggplant', 'Dark Purple', '#380835'],
+    ['Mustard', 'Yellow', '#CEB301'],
+    ['Coral', 'Orange', '#FC5A50'],
+    ['Periwinkle', 'Light Purple', '#8E82FE'],
+    ['Sage Green', 'Green', '#88B378'],
+    ['Navy Blue', 'Dark Blue', '#001146'],
+    ['Crimson', 'Red', '#8C000F'],
+    ['Goldenrod', 'Yellow', '#FAC205'],
   ],
 };
 
@@ -316,9 +316,9 @@ function precompute(list) {
 
 const PRECOMPUTED_MAP = {
   everyday: precompute(DICTIONARY),
+  xkcd: precompute(EXTRA_DICTS.xkcd),
   css: precompute(EXTRA_DICTS.css),
   ral: precompute(EXTRA_DICTS.ral),
-  pantone: precompute(EXTRA_DICTS.pantone),
 };
 
 function buildDescriptor(lab, lang) {
